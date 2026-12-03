@@ -22,7 +22,7 @@ fn supported(env: &Environment) -> bool {
 pub(super) fn needs_pre_dispatch(selector: &str) -> bool {
     matches!(
         selector,
-        "connectedToInternet" | "chooseScreenCapUploadMethod" | FINISH_CAPTURE
+        "connectedToInternet" | "captureNow" | "chooseScreenCapUploadMethod" | FINISH_CAPTURE
     )
 }
 
@@ -57,6 +57,12 @@ pub(super) fn pre_dispatch(env: &mut Environment, receiver: id, selector: &str) 
     if zombie_farm_object_class_name(env, receiver) != Some("ZFScreenshotManager") {
         return false;
     }
+    if selector == "captureNow" {
+        // The guest schedules imageWithScreenContents half a second later.
+        // The next presented frame is the farm before the shutter flash.
+        env.framework_state.zfr_photo.request();
+        return false;
+    }
     if selector == FINISH_CAPTURE {
         // The guest has finished its shutter fade. Use its own cleanup to
         // remove the touch blocker before putting the notice in the alert queue.
@@ -65,9 +71,19 @@ pub(super) fn pre_dispatch(env: &mut Environment, receiver: id, selector: &str) 
         if pending && !in_progress {
             let _: () = msg![env; receiver cleanupScreenCapData];
         }
+        let notice = match env.framework_state.zfr_photo.save() {
+            Ok(path) => {
+                log!("ZombieFarm: saved camera PNG to {}", path.display());
+                NOTICE.to_owned()
+            }
+            Err(err) => {
+                log!("ZombieFarm: camera photo could not be saved: {err}");
+                format!("照片保存失败，请再拍一次。\n\n{NOTICE}")
+            }
+        };
         if let Some(gui) = zombie_farm_get_gui_layer(env) {
             let title = ns_string::from_rust_string(env, "免费开源声明".to_string());
-            let message = ns_string::from_rust_string(env, NOTICE.to_string());
+            let message = ns_string::from_rust_string(env, notice);
             let alert: id = msg![env; gui displayAlertSimple:title withMessage:message withSprite:nil];
             release(env, message);
             release(env, title);
@@ -98,6 +114,7 @@ pub(super) fn after_capture(env: &mut Environment, receiver: id) {
     let pending: bool = msg![env; receiver shotPending];
     let image: id = msg![env; receiver screenshot];
     if pending && image == nil {
+        env.framework_state.zfr_photo = Default::default();
         let _: () = msg![env; receiver setShotPending:false];
         let _: () = msg![env; receiver cleanupScreenCapData];
     }

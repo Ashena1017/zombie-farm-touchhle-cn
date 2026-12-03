@@ -1,20 +1,20 @@
 {
-  "tag": "v32fix-new-farm",
+  "tag": "v33fix-social-large-type",
   "ipa": {
-    "name": "内置中文版·v32fix·开源免费.ipa",
-    "label": "v32fix",
-    "size": 59565945,
-    "sha256": "ffbd9d7c7e73a0c5aab0ca3cd252d28e55272ac5f665ab3b4ecb6e2006c3ffea"
+    "name": "内置中文版·v33fix·开源免费.ipa",
+    "label": "v33fix",
+    "size": 59589200,
+    "sha256": "1f66fd2499312d721c3565b947659feef387d51eca93f398ffb2044e036cc19f"
   },
   "android": {
-    "versionCode": 26,
-    "installedIpaName": "内置中文版·v32fix·开源免费.ipa"
+    "versionCode": 30,
+    "installedIpaName": "内置中文版·v33fix·开源免费.ipa"
   },
   "cumulativePatch": {
-    "name": "unsigned-to-v32fix.zst",
+    "name": "unsigned-to-v33fix.zst",
     "baseName": "ZFR 1.0.zh-CN-unsigned.ipa",
     "baseSha256": "e7ce2d18bc77e513b4b4b382e4a9af9bb8a7133e5513b5a73955d3f3ee9a8f60",
-    "storedTargetSize": 71196711,
-    "storedTargetSha256": "e042f64854bf0ea11cd3e1c8d6a3791f80887a47b57b9a24f764d14910ce4676"
+    "storedTargetSize": 71224701,
+    "storedTargetSha256": "ce62c4f647d61d3c31383ee17339ba5676d90a86abc7c7d17b02fdc83274d292"
   }
 }

@@ -49,12 +49,13 @@ if (Test-Path -LiteralPath $repositoryPaths -PathType Leaf) {
 # touchHLE resolves resources against its current directory. Start-GameProcess
 # launches it with HleDir as its working directory.
 $script:OptionsFile = Join-Path $script:HleDir 'touchHLE_options.txt'
-$script:BundledIpaName = '内置中文版·v32fix·开源免费.ipa'
+$script:BundledIpaName = '内置中文版·v33fix·开源免费.ipa'
 $script:SupersededIpaNames = @(
     'Zombie Farm ZFR 1.0.zh-CN-complete-final.fixed-fonts-v29fix.ipa',
     'Zombie Farm ZFR 1.0.zh-CN-complete-final.fixed-fonts-v29fix-notice.ipa',
     'Zombie Farm ZFR 1.0.zh-CN-complete-final.fixed-fonts-v30fix-notice.ipa',
-    '内置中文版·v31fix·开源免费.ipa'
+    '内置中文版·v31fix·开源免费.ipa',
+    '内置中文版·v32fix·开源免费.ipa'
 )
 # Records which IPA the user picked, so the choice survives a restart. Kept at the
 # top level, since it describes the manager's state rather than touchHLE's.
@@ -93,8 +94,8 @@ $script:NoticeFile = Join-Path $script:RuntimeRoot 'launcher_notice_seen.txt'
 #
 # The packager checks these pins and the IPA name against release.json. The
 # installed manager can still check the official files if that manifest changes.
-$script:PinnedExeSha256 = '8C96BDB70D50381851BED84437CC2D568C6F7DA906E7C3D449B91542DB9C1F37'
-$script:PinnedIpaSha256 = 'FFBD9D7C7E73A0C5AAB0CA3CD252D28E55272AC5F665AB3B4ECB6E2006C3FFEA'
+$script:PinnedExeSha256 = '4DDD3CCA2E4CA25E21A4F8FE443F0FB39C39FEC8C85365879AD5F15B8C01BB31'
+$script:PinnedIpaSha256 = '1F66FD2499312D721C3565B947659FEEF387D51ECA93F398FFB2044E036CC19F'
 
 # Filled in by Invoke-IntegrityCheck; empty until the manager has hashed once.
 $script:IntegrityRows = @()

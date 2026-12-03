@@ -729,6 +729,7 @@ unsafe fn present_renderbuffer(env: &mut Environment) {
     {
         let _profile = crate::zfr_profile::scope(crate::zfr_profile::Category::GlPresentFrame);
         present_frame(gles, viewport, rotation_matrix, virtual_cursor_visible_at);
+        env.framework_state.zfr_photo.read_frame(gles, viewport);
     }
     if let Some(overlay) = &inspector_overlay {
         ui_view::draw_debug_inspector_overlay(gles, viewport, rotation_matrix, overlay);

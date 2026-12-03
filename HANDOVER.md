@@ -4,6 +4,19 @@
 
 ## 当前发行
 
+Windows x64 和 Android ARM64 使用同一份 v33 中文 IPA，Android 内部版本号为 30。[本版下载](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v33fix-social-large-type)
+
+- 农场左下角的双人图标打开原作社交侧栏。「邻居」可启动离线抓僵尸，结算会增加农场经验。抓僵尸移植自玩家贡献的修复。
+- 僵尸相机可保存手动及升级时拍摄的农场照片。Windows 保存到「图片 → ZombieFarm」，Android 保存到系统相册的「ZombieFarm」。
+- 「邻居」页用 20 点字号显示社区维护声明、项目地址和群号；Windows 的 iPhone、iPad 布局及 MuMu 的 iPhone 布局已实测。
+
+| 下载文件 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `zombie-farm-windows-x64-v33fix-social-large-type.zip` | 98,489,573 | `2f39f3524037f298261ef8bcef20185940bf03f8992b9c4058dfd85a75d258a5` |
+| `zombie-farm-android-arm64-v33fix-social-large-type.apk` | 105,199,043 | `497ef38e66f3a7e054f9f7deec3c922a64c19b155fbbcc44cef94a72c1f6aa93` |
+
+## v32fix-new-farm 发行记录
+
 Windows x64 和 Android ARM64 已发布 `v32fix-new-farm`，内置 v32 中文 IPA，Android 内部版本号为 26。[本版下载](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v32fix-new-farm)
 
 - **开新档**。在「存档管理 → 当前存档」选择「开新档」，确认后会自动备份旧农场，下次启动游戏即可重新开始。模拟时间沿用当前设置。要找回原农场，在备份里选择「新建农场前」并还原。

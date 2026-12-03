@@ -8,6 +8,7 @@
 mod camera;
 mod farmers;
 mod menus;
+mod social;
 
 use super::{autorelease, id, msg_send_no_type_checking, nil, release, retain, ObjC, SEL};
 use crate::cpu::Cpu;
@@ -7049,6 +7050,7 @@ pub(super) fn zombie_farm_pre_dispatch_workarounds(
         return false;
     }
     if camera::pre_dispatch(env, receiver, selector_name)
+        || social::pre_dispatch(env, receiver, selector_name)
         || farmers::pre_dispatch(env, receiver, selector_name)
     {
         return true;
@@ -7422,7 +7424,7 @@ pub(super) fn zombie_farm_needs_pre_dispatch_workarounds(
             | "updateProfile:forFriend:"
             | "getGiftableNeighbors"
             | "showNeighborsForGifting"
-    ) || camera::needs_pre_dispatch(selector_name)
+    ) || camera::needs_pre_dispatch(selector_name) || social::needs_pre_dispatch(selector_name)
 }
 
 #[cfg(test)]

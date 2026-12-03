@@ -37,6 +37,50 @@ public class ManagerTestRunner extends Instrumentation {
         try { action.run(); } catch (Exception e) { rejected = true; }
         check(rejected, name);
     }
+    private void checkFarmAlbum(File root) throws Exception {
+        android.content.Context app = getTargetContext();
+        File photo = new File(root, "ZombieFarm-test-" + UUID.randomUUID() + ".png");
+        ZfStorage.atomic(photo, new byte[]{0, 1, 2});
+        reject(() -> FarmAlbum.publish(app, photo), "invalid farm image cannot be published");
+        check(photo.isFile(), "failed album export retains its source");
+        if (android.os.Build.VERSION.SDK_INT < 29
+                && app.checkCallingOrSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                   != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(2, 1, android.graphics.Bitmap.Config.ARGB_8888);
+        bitmap.setPixel(0, 0, 0xff00ff00);
+        bitmap.setPixel(1, 0, 0xffff0000);
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, encoded), "create photo fixture");
+        bitmap.recycle();
+        byte[] png = encoded.toByteArray();
+        android.content.SharedPreferences receipts = app.getSharedPreferences("farm_photo_exports", 0);
+        Set<android.net.Uri> created = new HashSet<>();
+        try {
+            ZfStorage.atomic(photo, png);
+            android.net.Uri published = FarmAlbum.publish(app, photo);
+            created.add(published);
+            check(!photo.exists(), "gallery export consumes completed PNG");
+            try (InputStream in = app.getContentResolver().openInputStream(published)) {
+                check(in != null && Arrays.equals(png, ZfIpa.readLimited(in, 4096)), "gallery preserves game PNG bytes");
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                try (android.database.Cursor row = app.getContentResolver().query(published,
+                        new String[]{"relative_path", "is_pending"}, null, null, null)) {
+                    check(row != null && row.moveToFirst() && "Pictures/ZombieFarm/".equals(row.getString(0))
+                            && row.getInt(1) == 0, "picture is visible in the ZombieFarm album");
+                }
+            }
+            // Simulate process exit after publishing the row but before unlinking the source.
+            ZfStorage.atomic(photo, png);
+            check(receipts.edit().putString(photo.getName(), published.toString()).commit(), "record interrupted export");
+            android.net.Uri retried = FarmAlbum.publish(app, photo);
+            created.add(retried);
+            check(published.equals(retried) && !photo.exists(), "retry uses existing gallery image");
+        } finally {
+            receipts.edit().remove(photo.getName()).commit();
+            for (android.net.Uri row : created) app.getContentResolver().delete(row, null, null);
+        }
+    }
     private static byte[] fixture() {
         byte[] b = new byte[512]; ByteBuffer v = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN); v.putInt(0, 14);
         byte[] marker = {1,9,0,0,0,0x55,0x4e,0x44,0x45,0x46,0x49,0x4e,0x45,0x44};
@@ -218,6 +262,7 @@ public class ManagerTestRunner extends Instrumentation {
                 && !expected.equals(ManagerActivity.OFFICIAL_CERT), "player edition only trusts its release certificate");
             if (!root.mkdirs()) throw new IOException("Cannot create test directory");
             checkDocumentTree(root);
+            checkFarmAlbum(root);
             ZfStorage store = new ZfStorage(getTargetContext(), root, new File(root, "test.lock"));
             try (ZfStorage.Lease held = store.lock()) {
                 check(store.gameRunning(), "exclusive lock blocks a second operation");

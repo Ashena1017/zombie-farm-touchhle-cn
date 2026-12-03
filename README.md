@@ -30,12 +30,14 @@
 
 | 版本 | 下载 | 适用设备与特点 |
 |---|---|---|
-| **Windows x64** | [下载 Windows ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v32fix-new-farm.zip) | 解压后运行「游戏管理.exe」，可选择 iPhone/iPad、倍率、帧率，使用鼠标滚轮缩放，并管理存档与游戏数值。 |
-| **Android ARM64** | [下载 Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v32fix-new-farm.apk) | 安装后打开「Zombie Farm 游戏管理」。APK 已内置带标题水印的游戏包，支持触屏捏合缩放、帧率、跳过时间、数值与存档管理。 |
+| **Windows x64** | [下载 Windows ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-social-large-type.zip) | 解压后运行「游戏管理.exe」，可选择 iPhone/iPad、倍率、帧率，使用鼠标滚轮缩放，并管理存档与游戏数值。 |
+| **Android ARM64** | [下载 Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-social-large-type.apk) | 安装后打开「Zombie Farm 游戏管理」。APK 已内置带标题水印的游戏包，支持触屏捏合缩放、帧率、跳过时间、数值与存档管理。 |
 
 两份附件和版本说明也可在[最新 Release](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest)查看。
 
 > 最新版本下载见 Releases，历史变更见下方记录。
+
+**2026-12-03 v33fix-social-large-type**　点击农场左下角双人图标，在「邻居」页可以玩离线抓僵尸。僵尸相机现在会保存手动和升级时拍摄的农场照片。社区维护声明、项目地址和群号已放大显示。感谢玩家贡献抓僵尸修复。
 
 **2026-11-28 v32fix-new-farm**　Windows 和 Android 在存档管理中新增「开新档」，会先备份原农场。新版 Android 游戏管理器还可以删除已导入或旧版 IPA，保留内置版及农场存档。Android 内部版本号为 26。
 
@@ -217,7 +219,7 @@ Reforged **原生只有英文**，界面、弹窗、僵尸属性、商店说明�
 
 ### Windows
 
-1. 下载 [Windows x64 ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v32fix-new-farm.zip) 并解压。
+1. 下载 [Windows x64 ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-social-large-type.zip) 并解压。
 2. 双击 **`游戏管理.exe`**；
 3. 选择游戏版本和显示设置，点击「启动游戏」。
 
@@ -225,9 +227,9 @@ Windows 管理器提供帧率、窗口设备/倍率、滚轮缩放、跳过时�
 
 ### Android
 
-1. 在 ARM64 Android 设备上安装 [Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v32fix-new-farm.apk)。
+1. 在 ARM64 Android 设备上安装 [Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-social-large-type.apk)。
 2. 打开应用 **「Zombie Farm 游戏管理」**；
-3. 选择版本并启动。`内置中文版·v32fix·开源免费.ipa` 已内置，管理器会校验其完整性，也可选择额外导入的游戏版本。
+3. 选择版本并启动。`内置中文版·v33fix·开源免费.ipa` 已内置，管理器会校验其完整性，也可选择额外导入的游戏版本。
 
 Android 管理器还支持按需从系统文件选择器导入 IPA、iPhone/iPad 画面、帧率与修复选项、模拟时间显示、快进预览和重置、金币/脑子及存档管理。触屏缩放直接使用游戏的两指捏合手势；默认横屏、iPhone ×3（1440×960）与 60 FPS。已保存的分辨率设置会保留。
 
@@ -286,7 +288,7 @@ commit `fa3d095`（*"Fix Zombie Farm action manager corruption"*）。主要扩�
 
 ## 游戏 IPA 补丁谱系
 
-早期补丁采用等宽原地改写。当前内置的 v32fix 保留标题水印，并在原有启动图上标明整合版免费。
+早期补丁采用等宽原地改写。当前内置的 v33fix 保留标题水印，并在原有启动图上标明整合版免费。
 
 | 版本 | 内容 |
 |---|---|
@@ -310,7 +312,7 @@ commit `fa3d095`（*"Fix Zombie Farm action manager corruption"*）。主要扩�
 
 ## 从源码构建
 
-构建源码需要 Rust、CMake 和对应平台的工具链。原生依赖可用[恢复脚本](scripts/restore_vendor.py)准备。打包还需要模拟器运行资源和 v32fix IPA，可以从官方 Windows 发行包取得。依赖与构建命令见[维护交接](HANDOVER.md#构建与核验)。
+构建源码需要 Rust、CMake 和对应平台的工具链。原生依赖可用[恢复脚本](scripts/restore_vendor.py)准备。打包还需要模拟器运行资源和 v33fix IPA，可以从官方 Windows 发行包取得。依赖与构建命令见[维护交接](HANDOVER.md#构建与核验)。
 
 ---
 

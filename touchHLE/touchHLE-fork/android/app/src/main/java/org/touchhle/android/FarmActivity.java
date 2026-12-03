@@ -12,7 +12,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.content.Intent;
 import android.app.AlertDialog;
-import android.widget.Toast;
 import android.view.View;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -30,6 +29,7 @@ import org.libsdl.app.SDLActivity;
 public class FarmActivity extends SDLActivity {
     static boolean running;
     private ZfStorage.Lease gameLease;
+    private FarmAlbum album;
     private String[] launchArguments = new String[0];
 
     @Override
@@ -53,12 +53,23 @@ public class FarmActivity extends SDLActivity {
             return;
         }
         running = true;
+        album = new FarmAlbum(this);
+        album.start();
         hideSystemBars();
         if (launch.warning != null) ManagerActivity.showBundledWarning(this, launch.warning);
     }
 
     @Override
     protected String[] getArguments() { return launchArguments; }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == FarmAlbum.WRITE_PHOTOS && album != null) {
+            album.onPermissionResult(results);
+            return;
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -85,6 +96,7 @@ public class FarmActivity extends SDLActivity {
     @Override
     protected void onDestroy() {
         try {
+            if (album != null) album.stop();
             super.onDestroy();
         } finally {
             running = false;

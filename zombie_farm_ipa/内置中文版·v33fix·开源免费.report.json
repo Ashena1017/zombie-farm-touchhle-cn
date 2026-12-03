@@ -1,0 +1,15 @@
+{
+  "base_sha256": "ffbd9d7c7e73a0c5aab0ca3cd252d28e55272ac5f665ab3b4ecb6e2006c3ffea",
+  "contributed_ipa_sha256": "9311bbc9e9fc1e96a139bd58e381e3474f77855924d21779c4e51d1688033aad",
+  "contributed_members_sha256": {
+    "Payload/ZFR.app/ZFR": "454cf6674da5010de2b34d2264ad984b8ce8293a18f6db0f97eca319e8208ba4",
+    "Payload/ZFR.app/tagpillUp.png": "a90dcf4638d508f470c82654d27286998ca2b00308f629819b5282d47ed0724b",
+    "Payload/ZFR.app/tagpillDn.png": "26b159026c732cf2926b359193e74c19ed4bfafbe5611a6e5a8ff33ce31d6388"
+  },
+  "game_after_restoring_both_v32_camera_paths_sha256": "957e5e2787ba0540b5a21674f0f4f727179535fdd9a0b609bee6f153ad2fc3d9",
+  "unchanged_base_members": 1085,
+  "output": {
+    "size": 59589200,
+    "sha256": "1f66fd2499312d721c3565b947659feef387d51eca93f398ffb2044e036cc19f"
+  }
+}

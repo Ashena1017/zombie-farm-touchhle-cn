@@ -51,6 +51,7 @@ mod paths;
 mod stack;
 mod window;
 mod zfr_integrity;
+mod zfr_photo;
 mod zfr_profile;
 mod zombie_farm_debug;
 

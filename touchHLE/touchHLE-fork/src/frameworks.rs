@@ -53,6 +53,7 @@ pub struct State {
     media_player: media_player::State,
     openal: openal::State,
     opengles: opengles::State,
+    pub zfr_photo: crate::zfr_photo::Capture,
     sqlite: sqlite::State,
     uikit: uikit::State,
 }
