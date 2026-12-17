@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="astra" data-mode="dark">
 <head>
   <meta charset="utf-8">
+  <meta name="author" content="Ashena1017/zombie-farm-touchhle-cn · Astra 1">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Zombie Farm 游戏管理 · 免费开源</title>
   <link rel="stylesheet" href="manager.css">
   <link rel="stylesheet" href="android.css">
+  <link rel="stylesheet" href="astra.css">
   <script defer src="manager.js"></script>
 </head>
 <body>
@@ -23,20 +25,30 @@
   </aside>
   <main>
     <header class="page-header"><h1 tabindex="-1" id="heading">游戏启动</h1></header>
+    <button id="integrity-warning" hidden></button>
     <div id="feedback" role="status" hidden></div>
     <button id="retry" hidden>重新读取</button>
 
     <section id="game" aria-labelledby="heading">
       <div class="hero">
         <div class="hero-content">
-          <h2>僵尸农场</h2>
+          <div class="hero-title">
+            <h2>僵尸农场</h2>
+            <button type="button" id="hero-credit" aria-haspopup="dialog">社区维护 · 免费开源 · 请勿购买</button>
+          </div>
           <div class="actions">
             <button class="primary" id="start" disabled><span class="icon" aria-hidden="true">&#xE768;</span>启动游戏</button>
             <button class="secondary" id="skip" disabled><span class="icon" aria-hidden="true">&#xE823;</span>快进并启动</button>
           </div>
         </div>
       </div>
-      <section class="card clock-card"><div><h2>模拟时间</h2><p id="clock-date">读取中…</p></div><time id="clock">--:--:--</time></section>
+      <section class="card clock-card">
+        <div class="clock-label">
+          <span class="dial" aria-hidden="true"></span>
+          <div><h2>模拟时间</h2><p id="clock-date">读取中…</p></div>
+        </div>
+        <time id="clock">--:--:--</time>
+      </section>
       <button id="reset-time" hidden>重置为当前时间</button>
       <section class="card">
         <h2><label for="ipa">游戏版本 <span class="qualifier">IPA</span></label></h2>
@@ -101,9 +113,10 @@
         <legend class="sr">外观设置</legend>
         <h2 id="theme-label">主题</h2>
         <div class="modes" role="radiogroup" aria-labelledby="theme-label">
+          <label><input type="radio" name="theme" value="astra" checked><span>Astra</span></label>
           <label><input type="radio" name="theme" value="light"><span><i class="icon" aria-hidden="true">&#xE706;</i>浅色</span></label>
           <label><input type="radio" name="theme" value="dark"><span><i class="icon" aria-hidden="true">&#xE708;</i>深色</span></label>
-          <label><input type="radio" name="theme" value="system" checked><span><i class="icon" aria-hidden="true">&#xE7F4;</i>跟随系统</span></label>
+          <label><input type="radio" name="theme" value="system"><span><i class="icon" aria-hidden="true">&#xE7F4;</i>跟随系统</span></label>
         </div>
         <h2 id="accent-label">强调色</h2>
         <div class="swatches" role="group" aria-labelledby="accent-label" id="swatches"></div>

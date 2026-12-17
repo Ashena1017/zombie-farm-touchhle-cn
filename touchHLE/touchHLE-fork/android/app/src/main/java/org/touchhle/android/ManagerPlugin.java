@@ -242,7 +242,8 @@ public final class ManagerPlugin extends Plugin {
         ZfAppearance p = new ZfAppearance(activity.getSharedPreferences(ManagerActivity.class.getName(), Activity.MODE_PRIVATE));
         if (action.equals("setAppearance")) {
             String theme = data.getString("theme");
-            if (!Arrays.asList("system","light","dark").contains(theme)) throw new IOException("无效的主题");
+            if (!Arrays.asList(ZfAppearance.ASTRA, ZfAppearance.SYSTEM, ZfAppearance.LIGHT, ZfAppearance.DARK).contains(theme))
+                throw new IOException("无效的主题");
             p.mode = theme;
             p.custom = Color.parseColor(data.getString("custom"));
             p.choice = ZfAppearance.CUSTOM;

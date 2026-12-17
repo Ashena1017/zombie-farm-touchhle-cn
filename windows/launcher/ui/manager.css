@@ -79,6 +79,18 @@ h2 { font-size: 17px; line-height: 1.4; letter-spacing: -.3px; font-weight: 650;
 .hero-content { margin: 20px 23px; }
 .hero h2 { font-size: clamp(24px, 4vw, 36px); font-weight: 720; letter-spacing: -1px; line-height: 1.25; margin-bottom: 20px; }
 .actions, .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-title { margin-bottom: 16px; }
+.hero .hero-title h2 { margin: 0; }
+#hero-credit {
+  padding: 3px 0; min-height: 26px; margin-top: 3px; border: 0;
+  background: transparent; color: var(--text); font-size: 13px;
+  font-weight: 600; letter-spacing: .025em; line-height: 1.45; text-align: left;
+}
+#hero-credit:hover { text-decoration: underline; text-underline-offset: 3px; }
+#integrity-warning {
+  color: var(--danger); border-color: currentColor; background: var(--card);
+  margin-bottom: 12px; width: 100%; font-weight: 650;
+}
 .hero button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; }
 .clock-card, .spread, .selection { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .clock-card p { margin-top: 3px; }

@@ -17,7 +17,7 @@ use crate::{msg, msg_class, Environment};
 const NOTICE_TITLE: &str = "免费开源声明";
 
 pub(super) fn post_dispatch(env: &mut Environment, receiver: id, selector: &str) {
-    if !matches!(selector, "viewDidLoad" | "setProfilesData:")
+    if !matches!(selector, "viewDidLoad" | "setProfilesData:" | "initElements" | "show")
         || env.bundle.bundle_identifier() != "com.playforge.ZombieFarm.ZFR"
         || env.bundle.bundle_version() != "1.0"
     {
@@ -25,6 +25,8 @@ pub(super) fn post_dispatch(env: &mut Environment, receiver: id, selector: &str)
     }
     let regs = *env.cpu.regs();
     match (selector, zombie_farm_object_class_name(env, receiver)) {
+        ("initElements", Some("ZFInGameMenu")) => add_credit(env, receiver, false),
+        ("show", Some("LoadScreen")) => add_credit(env, receiver, true),
         ("viewDidLoad", Some("ZFHelpMenu")) => prepend_help_notice(env, receiver),
         ("setProfilesData:", Some("AccountsMenu"))
             if ns_url_connection::zombie_farm_http_base_url(env).is_none() =>
@@ -34,6 +36,33 @@ pub(super) fn post_dispatch(env: &mut Environment, receiver: id, selector: &str)
         _ => return,
     }
     env.cpu.regs_mut().copy_from_slice(&regs);
+}
+
+// Place the credit on the game's own menu layer so it leaves with the menu.
+// The label is never a touch target. Do not stack it when the layer is reused.
+fn add_credit(env: &mut Environment, menu: id, loading: bool) {
+    const TAG: i32 = 0x5a46434d;
+    let existing: id = msg![env; menu getChildByTag:TAG];
+    if existing != nil {
+        return;
+    }
+    let director: id = msg_class![env; CCDirector sharedDirector];
+    let size: CGSize = msg![env; director winSize];
+    let (pos, color, pt) = if loading {
+        // The original Loading… label is right-aligned in a 22-point footer.
+        (CGPoint { x: 107.0, y: 11.0 }, 0x00daffe0_u32, 13.0_f32)
+    } else {
+        (CGPoint { x: size.width * 0.5, y: size.height * 0.5 - 112.0 }, 0x0046322a_u32, 15.0_f32)
+    };
+    let text = ns_string::get_static_str(env, "社区维护 · 免费开源 · 请勿购买");
+    let font = ns_string::get_static_str(env, "Helvetica-Bold");
+    let label: id = msg_class![env; CCLabel labelWithString:text fontName:font fontSize:pt];
+    if label != nil {
+        // ccColor3B occupies one ARM argument register (little-endian RGB).
+        let _: () = msg![env; label setColor:color];
+        let _: () = msg![env; label setPosition:pos];
+        let _: () = msg![env; menu addChild:label z:10_i32 tag:TAG];
+    }
 }
 
 fn prepend_help_notice(env: &mut Environment, controller: id) {
@@ -49,7 +78,7 @@ fn prepend_help_notice(env: &mut Environment, controller: id) {
     let text = ns_string::from_rust_string(
         env,
         format!(
-            "{NOTICE_TITLE}\n本项目免费开源，请勿购买。\n\n项目地址\n{PROJECT_URL}\nQQ 交流群 1185712984\n\n游戏帮助\n{body}"
+            "{NOTICE_TITLE}\n本项目免费开源，请勿购买。\n\n项目地址\n{PROJECT_URL}\nQQ 交流群 1185712984\n整合版 {}\n\n游戏帮助\n{body}", env!("ZFR_RELEASE_TAG")
         ),
     );
     let _: () = msg![env; text_view setText:text];

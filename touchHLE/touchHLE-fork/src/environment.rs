@@ -337,8 +337,12 @@ impl Environment {
                     .read(launch_image_path)
                     .map_err(|_| "Could not read launch image file".to_string())
                     .and_then(|bytes| {
-                        image::Image::from_bytes(&bytes)
-                            .map_err(|e| format!("Could not parse launch image: {e}"))
+                        let mut splash = image::Image::from_bytes(&bytes)
+                            .map_err(|e| format!("Could not parse launch image: {e}"))?;
+                        if bundle.bundle_identifier() == "com.playforge.ZombieFarm.ZFR" {
+                            crate::zfr_integrity::credit_splash(&mut splash, &bytes);
+                        }
+                        Ok(splash)
                     });
                 if let Err(ref e) = res {
                     log!("Warning: {}", e);

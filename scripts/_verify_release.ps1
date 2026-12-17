@@ -3,6 +3,7 @@ param(
     [string]$ZipPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\windows\zombie-farm-windows-x64.zip'),
     [ValidateRange(8, 600)]
     [int]$Seconds = 45,
+    [switch]$ExpectedSigned,
     [switch]$LayoutOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -101,6 +102,11 @@ try {
     if ($expectedFiles.Count) { throw 'The ZIP is missing files from SHA256SUMS.txt.' }
     if (-not $ok) { throw 'The ZIP has an invalid bundle layout.' }
 
+    $hasSignature = Test-Path -LiteralPath (Join-Path $release 'release-files.sig')
+    if ($hasSignature -or $expectedSigned -or (Test-Path -LiteralPath (Join-Path $release 'release-files.json'))) {
+        & python (Join-Path $PSScriptRoot 'release_signatures.py') verify-files $release
+        if ($LASTEXITCODE -ne 0) { throw 'Windows Ed25519 verification failed.' }
+    }
     $launcher = Join-Path $release '游戏管理.exe'
     $nativeManager = Test-Path -LiteralPath (Join-Path $release 'ManagerWorker.ps1') -PathType Leaf
     if ($nativeManager) {

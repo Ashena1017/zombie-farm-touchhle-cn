@@ -28,7 +28,7 @@ impl Layout {
     pub fn detect() -> Result<Self> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let install = exe.parent().ok_or("无法定位游戏目录。")?.to_owned();
-        if install.join("RepositoryPaths.ps1").is_file() {
+        if !cfg!(feature = "signed-distribution") && install.join("RepositoryPaths.ps1").is_file() {
             let repo = install.parent().ok_or("无法定位项目目录。")?;
             let runtime = repo.join("run/windows");
             return Ok(Self {
@@ -39,7 +39,7 @@ impl Layout {
             });
         }
         let nested = install.join("touchHLE");
-        let emulator = if nested.join("touchHLE.exe").is_file() {
+        let emulator = if cfg!(feature = "signed-distribution") || nested.join("touchHLE.exe").is_file() {
             nested
         } else {
             install.clone()
@@ -78,12 +78,6 @@ impl Layout {
         Ok(command)
     }
 
-    pub fn fallback(&self) -> Result<()> {
-        self.powershell("GameManager.ps1")?
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        Ok(())
-    }
 }
 
 pub struct Backend {
@@ -182,9 +176,6 @@ impl Worker {
 pub fn package_check(backend: &Backend) -> Result<()> {
     if !backend.layout.install.join("GameOutput.cs").is_file() {
         return Err("缺少 GameOutput.cs，请完整解压便携包。".into());
-    }
-    if !backend.layout.install.join("compat/WinForms.ps1").is_file() {
-        return Err("缺少兼容界面 compat/WinForms.ps1，请完整解压便携包。".into());
     }
     let state = backend.request("snapshot", Value::Null)?;
     if !state["settings"].is_object() || state["selected"].is_null() {

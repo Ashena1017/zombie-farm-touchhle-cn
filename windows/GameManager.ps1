@@ -6,7 +6,7 @@
 # and there is one place to look when something seems wrong.
 #
 # The Tauri host in windows/launcher uses -CoreOnly through ManagerWorker.ps1.
-# Direct invocation still opens the WinForms compatibility UI.
+# Direct invocation opens the Tauri launcher.
 #
 #   .\GameManager.ps1                 show the window
 #   .\GameManager.ps1 -SelfTest       verify settings + save management, no UI
@@ -78,8 +78,8 @@ $script:SkipMemoryFile = Join-Path $script:RuntimeRoot 'launcher_skip_memory.txt
 # been started once, so the first launch can still say "welcome"; the version
 # number in it is informational (support reports, and telling old markers from
 # new ones).
-# ZFR_MANAGER_NO_NOTICE=1 suppresses the dialog for automation
-# (see _analysis\_notice_probe.ps1), which otherwise runs against a fresh copy.
+# Packaging sets this for the signed portable build. Source checkouts keep developer pins.
+$script:SignedDistribution = $false
 $script:ProjectUrl = 'https://github.com/Ashena1017/zombie-farm-touchhle-cn'
 $script:QqGroup = '1185712984'
 $script:NoticeVersion = '2'
@@ -94,7 +94,7 @@ $script:NoticeFile = Join-Path $script:RuntimeRoot 'launcher_notice_seen.txt'
 #
 # The packager checks these pins and the IPA name against release.json. The
 # installed manager can still check the official files if that manifest changes.
-$script:PinnedExeSha256 = '4DDD3CCA2E4CA25E21A4F8FE443F0FB39C39FEC8C85365879AD5F15B8C01BB31'
+$script:PinnedExeSha256 = 'E0980933C77F0A3EB1D5D965B5AA045CD12CA0A57D1F5732AEED5B09B4D3F66C'
 $script:PinnedIpaSha256 = '1F66FD2499312D721C3565B947659FEEF387D51ECA93F398FFB2044E036CC19F'
 
 # Filled in by Invoke-IntegrityCheck; empty until the manager has hashed once.
@@ -1121,6 +1121,15 @@ function Get-FarmBackupDirectory {
     Join-Path $script:HleDir ("zf_farm_backups\" + $script:AppId)
 }
 
+function Get-SaveHistoryDirectory([string]$Directory, [switch]$Create) {
+    # Explicit save locations (including portable tools and test fixtures) stay self-contained.
+    if ($Directory -ne $script:SaveDir) { return $Directory }
+    $history = Join-Path (Get-FarmBackupDirectory) 'history'
+    Assert-FarmPath $history
+    if ($Create) { [void][IO.Directory]::CreateDirectory($history) }
+    return $history
+}
+
 # Reject junctions at every level before copying or moving player data.
 function Assert-FarmPath([string]$Path, [string]$Root = $script:HleDir) {
     $rootPath = [IO.Path]::GetFullPath($Root).TrimEnd('\')
@@ -1173,8 +1182,54 @@ function Remove-FarmDirectory([string]$Path) {
     }
 }
 
-# Move the original sandbox intact. The new sandbox receives existing manager
-# backups and either the current clock or the chosen farm's files and clock.
+function Move-LegacySaveHistory($Members) {
+    $history = Get-SaveHistoryDirectory $script:SaveDir -Create
+    $recovery = Join-Path $history 'recovery'
+    Assert-FarmPath $recovery
+    $oldRecovery = Join-Path $script:SaveDir 'recovery'
+    if ([IO.Directory]::Exists($oldRecovery)) {
+        [void][IO.Directory]::CreateDirectory($recovery)
+        [IO.Directory]::Move($oldRecovery, (Join-Path $recovery ('legacy-' + [guid]::NewGuid().ToString('N'))))
+    }
+    foreach ($member in $Members) {
+        $file = $member.File
+        if ($file.DirectoryName -ne $script:SaveDir -or
+                $file.Name.EndsWith($script:BackupOffsetSuffix, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $dest = Join-Path $history $file.Name
+        if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath (Get-BackupOffsetPath $dest))) {
+            $dest += '-legacy-' + [guid]::NewGuid().ToString('N')
+        }
+        # Publish the sidecar first. An interrupted move always leaves the backup
+        # with its time and checksum, either here or in the original Documents.
+        $metadata = Get-BackupOffsetPath $file.FullName
+        $hasMetadata = [IO.File]::Exists($metadata)
+        if ($hasMetadata) {
+            $copy = Get-BackupOffsetPath $dest
+            [IO.File]::Copy($metadata, $copy)
+            try {
+                if ((Get-Sha256Hex $copy) -ne (Get-Sha256Hex $metadata)) { throw '备份校验记录迁移失败。' }
+                [IO.File]::Move($file.FullName, $dest)
+            } catch {
+                [IO.File]::Delete($copy)
+                throw
+            }
+        } else {
+            [IO.File]::Move($file.FullName, $dest)
+        }
+        if ($hasMetadata) { [IO.File]::Delete($metadata) }
+    }
+    # An earlier interruption can leave unpaired metadata in Documents.
+    foreach ($member in $Members) {
+        $file = $member.File
+        if ($file.DirectoryName -eq $script:SaveDir -and [IO.File]::Exists($file.FullName)) {
+            [void][IO.Directory]::CreateDirectory($recovery)
+            [IO.File]::Move($file.FullName, (Join-Path $recovery ([guid]::NewGuid().ToString('N') + '-' + $file.Name)))
+        }
+    }
+}
+
+# Only game data and its clock belong in a full farm. Keep historical manager
+# backups accessible independently of creating, restoring or deleting a farm.
 function Switch-FarmSave([string]$AppId, [string]$RestoreFrom) {
     if (!$AppId -or $AppId -cne $script:AppId -or !$script:SaveDir) { throw '所选农场已改变，请重新确认。' }
     Invoke-WithTimeOffsetLock {
@@ -1216,15 +1271,18 @@ function Switch-FarmSave([string]$AppId, [string]$RestoreFrom) {
         [void][IO.Directory]::CreateDirectory((Join-Path $staging 'Documents'))
         $moved = $false
         try {
-            foreach ($member in $current) {
-                if ($member.Manager -or (!$RestoreFrom -and $member.Clock)) { Copy-FarmMember $member $staging }
-            }
             if ($RestoreFrom) {
                 foreach ($member in (Get-FarmContents $RestoreFrom)) {
                     if (!$member.Manager) { Copy-FarmMember $member $staging }
                 }
                 Assert-SaveBackupContent (Join-Path $staging 'Documents\saveGame.bin2')
+            } else {
+                foreach ($member in $current) {
+                    if ($member.Clock) { Copy-FarmMember $member $staging }
+                }
             }
+            $legacy = @($current | Where-Object Manager)
+            if ($legacy.Count) { Move-LegacySaveHistory $legacy }
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($farm))
             [IO.Directory]::Move($staging, $ready)
             if ([IO.Directory]::Exists($farm)) { [IO.Directory]::Move($farm, $archive); $moved = $true }
@@ -1258,8 +1316,13 @@ function Get-BackupFiles {
             }
         }
     })
-    $legacy = if ([IO.Directory]::Exists($Directory)) { Get-ChildItem -LiteralPath $Directory -File -Filter "$($script:BackupPrefix)*" }
-    $files += @(foreach ($file in $legacy) {
+    $history = Get-SaveHistoryDirectory $Directory
+    $locations = @($Directory)
+    if ($history -ne $Directory) { $locations += $history }
+    $records = foreach ($location in $locations) {
+        if ([IO.Directory]::Exists($location)) { Get-ChildItem -LiteralPath $location -File -Filter "$($script:BackupPrefix)*" }
+    }
+    $files += @(foreach ($file in $records) {
         if ($file.Name.EndsWith($script:BackupOffsetSuffix, [StringComparison]::OrdinalIgnoreCase)) { continue }
         # Copying a save keeps its original modification time. The filename records
         # when the backup was made, even after it moves to another installation.
@@ -1431,6 +1494,7 @@ function New-SaveBackup {
     }
 
     $offset = Read-TimeOffset -Path $OffsetFile
+    $Directory = Get-SaveHistoryDirectory $Directory -Create
     $stamp = [datetime]::Now.ToString('yyyyMMdd-HHmmss-fff', [Globalization.CultureInfo]::InvariantCulture)
     $target = Join-Path $Directory ("{0}-{1}-{2}" -f $script:BackupPrefix, $stamp, $Label)
     $suffix = 1
@@ -1502,7 +1566,9 @@ function Restore-SaveBackup {
             if ($null -eq (Read-TimeOffset -Path $OffsetFile -AllowInvalid)) {
                 # A damaged clock cannot be encoded in an ordinary backup. Keep
                 # its original bytes alongside the displaced farm for recovery.
-                $recovery = Join-Path $Directory ('recovery\{0}-{1}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), [guid]::NewGuid().ToString('N'))
+                $history = Get-SaveHistoryDirectory $Directory -Create
+                $recovery = Join-Path $history ('recovery\{0}-{1}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), [guid]::NewGuid().ToString('N'))
+                if ($Directory -eq $script:SaveDir) { Assert-FarmPath $recovery }
                 [void][IO.Directory]::CreateDirectory($recovery)
                 [IO.File]::Copy($OffsetFile, (Join-Path $recovery 'touchHLE_time_offset_seconds.txt'))
                 if ($hasLive) {
@@ -1731,10 +1797,11 @@ function Set-Currency {
 
     # Unique backup name, so two writes in the same second cannot collide.
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-    $backupPath = "$SavePath.bak-$stamp"
+    $backupBase = Join-Path (Get-SaveHistoryDirectory $dir -Create) $name
+    $backupPath = "$backupBase.bak-$stamp"
     $suffix = 1
     while ((Test-Path -LiteralPath $backupPath) -or (Test-Path -LiteralPath (Get-BackupOffsetPath -BackupPath $backupPath))) {
-        $backupPath = "$SavePath.bak-$stamp-$suffix"
+        $backupPath = "$backupBase.bak-$stamp-$suffix"
         $suffix++
     }
     $offset = Read-TimeOffset -Path $OffsetFile
@@ -1850,7 +1917,7 @@ if ($Set) {
 }
 
 # Use .NET so hashing works even when another PowerShell overrides PSModulePath.
-# This helper is also used before the WinForms UI is initialized.
+# This helper is shared by the worker and command-line tools.
 function Get-Sha256Hex {
     param([string]$Path)
 
@@ -1932,14 +1999,29 @@ function New-IntegrityRow {
     }
 }
 
-# The three files reported on the 文件校验 page, whatever IPA is selected: the
-# emulator, the game package that shipped with this release, and the manager.
-#
-# The bundled IPA is reported from its own path rather than from the selection,
-# because running a different IPA is a normal thing to do and must not make the
-# official file look missing. What is being watched is the shipped file, not the
-# player's choice of what to run.
+# In the distribution, verification is performed by the signed-manifest reader
+# in the native launcher. It never starts a worker in --integrity-json mode.
 function Get-IntegrityReport {
+    if ($script:SignedDistribution) {
+        $root = Split-Path -Parent $script:ManagerPath
+        $psi = [Diagnostics.ProcessStartInfo]::new((Join-Path $root '游戏管理.exe'), '--integrity-json')
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+        $proc = $null
+        try {
+            $proc = [Diagnostics.Process]::Start($psi)
+            $json = $proc.StandardOutput.ReadToEndAsync()
+            if (-not $proc.WaitForExit(30000) -or $proc.ExitCode -ne 0) { throw '发行清单签名无效。' }
+            $verified = $json.Result | ConvertFrom-Json
+            if (@($verified).Count -lt 3) { throw '发行清单不完整。' }
+            return $verified
+        } catch {
+            return [pscustomobject]@{ Name = '发行清单签名'; Path = Join-Path $root 'release-files.sig'
+                State = 'bad'; Expected = $null; Actual = $null }
+        } finally { if ($proc) { $proc.Dispose() } }
+    }
     $bundled = Join-Path $script:IpaDir $script:BundledIpaName
 
     $rows = New-Object System.Collections.ArrayList
@@ -1974,7 +2056,8 @@ function Get-IntegrityHeadline {
     }
     return [pscustomobject]@{
         Level = 'ok'
-        Text  = '文件校验：touchHLE.exe 与内置游戏 IPA 均与官方发布一致'
+        Text  = if ($script:SignedDistribution) { '已验证社区发行签名，管理器、模拟器、内置 IPA 和运行文件均一致。' }
+                else { '文件校验：touchHLE.exe 与内置游戏 IPA 均与官方发布一致' }
     }
 }
 
@@ -1998,8 +2081,6 @@ function New-GameChildProcess {
 
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName = $paths.TouchHLE
-    # The manager has already shown any warning for this launch.
-    $psi.EnvironmentVariables['ZFR_MANAGER_IPA_CHECKED'] = '1'
     # Quotes matter: the IPA file name contains spaces.
     #
     # --no-error-popup: on a guest panic touchHLE would otherwise show a modal
@@ -2803,5 +2884,9 @@ if ($SelfTest) {
     }
 }
 
-# Only the compatibility window needs WinForms.
-. (Join-Path $PSScriptRoot 'compat\WinForms.ps1')
+# Keep direct invocation working with the Tauri launcher.
+$launcher = Join-Path $PSScriptRoot '游戏管理.exe'
+if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+    throw '缺少游戏管理.exe，请完整解压发行包。'
+}
+Start-Process -FilePath $launcher -WorkingDirectory $PSScriptRoot

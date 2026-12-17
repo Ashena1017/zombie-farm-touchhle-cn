@@ -7779,5 +7779,6 @@ pub(super) fn zombie_farm_needs_post_dispatch_workarounds(
                 selector_name,
                 "handleTimeResponse:" | "statusCheckDone" | "startUpChecksComplete" | "saveGame"
                     | "table:cellTouched:" | "captured:" | "viewDidLoad" | "setProfilesData:"
+                    | "initElements" | "show"
             ))
 }

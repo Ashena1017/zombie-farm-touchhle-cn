@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>僵尸农场 · 下载包验签</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; padding:clamp(18px,6vw,72px) 16px; font:16px/1.65 "Microsoft YaHei",sans-serif; color:#edf8ee; background:#0a191f }
+main { margin:auto; max-width:570px; padding:clamp(18px,5vw,38px); border:1px solid #32504f; border-radius:14px; background:#10282e }
+small { color:#ffdc97; letter-spacing:1px }
+h1 { margin:8px 0; font-size:26px }
+p,details { color:#b9d3d2; font-size:14px }
+input,output,code { display:block; width:100%; overflow-wrap:anywhere }
+input { margin:20px 0 12px; font:inherit; font-size:14px }
+input::file-selector-button { padding:11px 18px; border:0; border-radius:8px; background:#81ecc7; color:#102827; font:inherit; font-weight:700; cursor:pointer }
+output { padding:12px 14px; border:1px solid #3b5b5c; border-radius:8px; background:#0c2024 }
+.ok { color:#91f4cc } .bad { color:#ffb095 }
+summary { margin-top:24px; cursor:pointer }
+code { margin:6px 0 12px; color:#c2e2dd; font-size:13px }
+</style>
+<main>
+<small>✦ 僵尸农场　/　免费开源</small>
+<h1>核对下载包</h1>
+<p>从项目主页取得本页后，选择原始 Windows ZIP 或 Android APK。文件只在浏览器里读取，无需上传或安装。</p>
+<strong id="tag"></strong>
+<input id="package" type="file" aria-label="选择下载包" disabled>
+<output id="result" role="status">正在验证发行清单…</output>
+<details><summary>查看文件指纹和公钥</summary><div id="references"></div></details>
+<p>请从 github.com/Ashena1017/zombie-farm-touchhle-cn 获取本页。陌生人随包附送的验签页面也可能被修改。</p>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const hex = value => Array.from(new Uint8Array(value), n => n.toString(16).padStart(2, "0")).join("");
+function show(text, state = "") {
+  el("result").className = state;
+  el("result").textContent = text;
+}
+async function main() {
+  const raw = bytes("@@MANIFEST@@");
+  const pk = bytes("@@PUBLIC@@");
+  const key = await crypto.subtle.importKey("raw", pk, "Ed25519", false, ["verify"]);
+  if (!await crypto.subtle.verify("Ed25519", key, bytes("@@SIGNATURE@@"), raw)) {
+    show("发行签名无效。请从项目主页重新获取验签页。", "bad");
+    return;
+  }
+  const doc = JSON.parse(new TextDecoder().decode(raw));
+  if (doc.kind !== "zfr-downloads" || doc.format !== 1) throw Error();
+  el("tag").textContent = doc.tag + " · 已验证发行清单签名";
+  for (const [label, value] of [["Windows ZIP · SHA-256",doc.files.windows.sha256],["Android APK · SHA-256",doc.files.android.sha256],["Ed25519 公钥",hex(pk)]]) {
+    const code = document.createElement("code");
+    code.textContent = value;
+    el("references").append(label, code);
+  }
+  const input = el("package");
+  input.disabled = false;
+  show("请选择本版的 ZIP 或 APK。改过文件名也可以核对。");
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) { show("请选择文件。"); return; }
+    const matches = Object.entries(doc.files).filter(([, ref]) => file.size === ref.size);
+    if (!matches.length) { show("大小与本版不符。请核对版本及下载是否完整。", "bad"); return; }
+    input.disabled = true;
+    show("正在计算文件指纹…");
+    try {
+      const digest = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+      const entry = matches.find(([, ref]) => digest === ref.sha256);
+      if (entry) show("验证通过 · " + (entry[0] === "windows" ? "Windows ZIP" : "Android APK") + " 与本版签名记录完全一致。", "ok");
+      else show("文件内容与本版不符。请先不要运行，建议从项目主页重新下载。", "bad");
+    } catch { show("读取失败，请重新选择本地文件。", "bad"); }
+    finally { input.disabled = false; }
+  };
+}
+main().catch(() => show("无法验证清单，请从项目主页获取完整页面并用新版 Edge 或 Chrome 打开。", "bad"));
+</script>
+</html>

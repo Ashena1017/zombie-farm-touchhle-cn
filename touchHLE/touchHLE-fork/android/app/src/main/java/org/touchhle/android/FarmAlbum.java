@@ -54,7 +54,8 @@ final class FarmAlbum {
             }
         };
         observer.startWatching();
-        retryPhotos();
+        // Startup retries are silent. Only a new photo may prompt for legacy storage access.
+        if (canPublish()) retryPhotos();
     }
 
     private static boolean isPhoto(String name) {
@@ -69,10 +70,14 @@ final class FarmAlbum {
         });
     }
 
+    private boolean canPublish() {
+        return Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29
+                || activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
     private void export(File photo) {
         if (!photo.isFile()) return;
-        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29
-                && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+        if (!canPublish()) {
             activity.runOnUiThread(() -> {
                 if (askedForPermission || activity.isFinishing() || activity.isDestroyed()) return;
                 askedForPermission = true;

@@ -3,7 +3,7 @@ $project = Split-Path -Parent $PSScriptRoot
 $required = @(
     'Play-Windows.bat',
     'windows\GameManager.ps1',
-    'windows\compat\WinForms.ps1',
+    'windows\launcher\src\integrity.rs',
     'windows\ManagerWorker.ps1',
     'windows\GameOutput.cs',
     'windows\launcher\Cargo.toml',

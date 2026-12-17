@@ -73,7 +73,7 @@ public class ManagerActivity extends Activity {
     private JSONObject settings = new JSONObject();
     private ZfSave currency;
     private String saveMessage = "还没有存档，请先进入游戏";
-    private boolean busy, running;
+    private boolean busy, running, hasFarmData;
     private int page;
     private LinearLayout shell, body;
     private Spinner family, scale, fps;
@@ -149,7 +149,8 @@ public class ManagerActivity extends Activity {
 
     private void applyPalette() {
         boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        palette = new ZfAppearance.Palette(appearance.accent(), appearance.dark(systemDark));
+        palette = new ZfAppearance.Palette(appearance.accent(), appearance.dark(systemDark),
+            ZfAppearance.ASTRA.equals(appearance.mode));
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(palette.background));
         // White system icons work on every supported API, including Android 5.
         getWindow().setStatusBarColor(ZfAppearance.mix(palette.accent, Color.BLACK, 0.58));
@@ -209,12 +210,16 @@ public class ManagerActivity extends Activity {
                 }
                 versions = storage.versions();
                 selected = storage.selectedFrom(versions);
-                running = storage.gameRunning(); currency = null;
+                running = storage.gameRunning(); currency = null; hasFarmData = false;
                 if (selected != null) {
                     settings = storage.settings(selected.appId);
                     if (!running) {
+                        hasFarmData = storage.hasFarmData(selected.appId);
                         try { currency = storage.currency(selected.appId); saveMessage = "当前存档已校验"; }
-                        catch (Exception e) { saveMessage = storage.live(selected.appId).exists() ? e.getMessage() : "还没有存档，请先进入游戏"; }
+                        catch (Exception e) {
+                            if (storage.live(selected.appId).exists()) saveMessage = e.getMessage();
+                            else saveMessage = hasFarmData ? "找到农场资料，但缺少主存档。" : "还没有存档，请先进入游戏";
+                        }
                     } else saveMessage = "游戏运行中，退出后可管理存档";
                     backups = storage.backups(selected.appId);
                 }
@@ -243,8 +248,10 @@ public class ManagerActivity extends Activity {
     }
     private Button button(String title, boolean primary, Runnable action) {
         Button b = new Button(this); b.setText(title); b.setAllCaps(false); b.setTextSize(15);
-        b.setTextColor(primary ? palette.onAccent : palette.accentText);
-        b.setBackground(shape(primary ? palette.accent : palette.soft, 6));
+        int foreground = primary ? palette.onAccent : palette.accentText;
+        b.setTextColor(new ColorStateList(new int[][]{new int[]{android.R.attr.state_enabled}, new int[]{}},
+            new int[]{foreground, (foreground & 0x00ffffff) | 0x77000000}));
+        b.setBackground(shape(primary ? palette.accent : palette.soft, palette.astra ? 8 : 6));
         b.setMinHeight(dp(48)); b.setStateListAnimator(null);
         b.setOnClickListener(v -> action.run()); return b;
     }
@@ -282,9 +289,15 @@ public class ManagerActivity extends Activity {
             if (scrollY > 0) controls.post(() -> controls.scrollTo(0, scrollY));
             return;
         }
-        FrameLayout hero = new FrameLayout(this); hero.setBackground(shape(palette.soft, 8)); hero.setClipToOutline(true);
+        FrameLayout hero = new FrameLayout(this);
+        hero.setBackground(shape(palette.astra ? ZfAppearanceView.FarmSky.SKY : palette.soft, 8));
+        hero.setClipToOutline(true);
+        if (palette.astra) {
+            hero.addView(new ZfAppearanceView.FarmSky(this),
+                new FrameLayout.LayoutParams(dp(132), dp(68), Gravity.BOTTOM | Gravity.RIGHT));
+        }
         LinearLayout titles = vertical(); titles.setPadding(dp(17), dp(17), 0, 0);
-        titles.addView(text("Zombie Farm 游戏管理", 20, palette.ink, true));
+        titles.addView(text(palette.astra ? "Zombie Farm" : "Zombie Farm 游戏管理", 20, palette.ink, true));
         titles.addView(text("僵尸农场 · 中文版 · 免费开源", 12, palette.muted, false));
         TextView state = text(busy ? "处理中…" : running ? "游戏运行中" : "准备就绪", 11, palette.accentText, true);
         state.setPadding(dp(9), dp(4), dp(9), dp(4)); state.setBackground(shape(palette.surface, 12));
@@ -292,7 +305,7 @@ public class ManagerActivity extends Activity {
         stateParams.topMargin = dp(4); titles.addView(state, stateParams);
         FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP | Gravity.LEFT);
         hero.addView(titles, titleParams);
-        View accent = new View(this); accent.setBackgroundColor(palette.accent);
+        View accent = new View(this); accent.setBackgroundColor(palette.astra ? ZfAppearance.GOLD : palette.accent);
         FrameLayout.LayoutParams accentParams = new FrameLayout.LayoutParams(dp(36), dp(2), Gravity.LEFT | Gravity.BOTTOM);
         accentParams.setMargins(dp(17), 0, 0, dp(13)); hero.addView(accent, accentParams);
         Button themeButton = new Button(this);
@@ -302,7 +315,7 @@ public class ManagerActivity extends Activity {
         themeButton.setMinHeight(0); themeButton.setMinimumHeight(0); themeButton.setStateListAnimator(null);
         GradientDrawable themeBg = shape(palette.surface, 8); themeBg.setStroke(dp(1), palette.line); themeButton.setBackground(themeBg);
         FrameLayout.LayoutParams themeParams = new FrameLayout.LayoutParams(dp(60), dp(48), Gravity.TOP | Gravity.RIGHT);
-        themeParams.setMargins(0, dp(48), dp(10), 0); hero.addView(themeButton, themeParams);
+        themeParams.setMargins(0, dp(palette.astra ? 12 : 48), dp(10), 0); hero.addView(themeButton, themeParams);
         themeButton.setOnClickListener(v -> { appearanceOpen = true; render(); });
         LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(142)); heroParams.bottomMargin = dp(10);
         shell.addView(hero, heroParams);
@@ -373,31 +386,61 @@ public class ManagerActivity extends Activity {
         e.setTextColor(palette.ink); e.setHintTextColor(palette.muted); e.setBackgroundTintList(ColorStateList.valueOf(palette.line));
         e.setEnabled(editable()); return e;
     }
+    private void versionPicker() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout options = vertical();
+        options.setPadding(dp(12), dp(6), dp(12), dp(6));
+        options.setBackgroundColor(palette.surface);
+        scroll.addView(options);
+        AlertDialog dialog = dialogBuilder().setTitle("选择游戏版本").setView(scroll)
+            .setNegativeButton("取消", null).create();
+        for (ZfIpa ipa : versions) {
+            boolean current = ipa.file.equals(selected.file);
+            LinearLayout option = row();
+            Button choose = button((current ? "✓  " : "") + ipa.name, current, () -> {
+                dialog.dismiss();
+                if (!current) task(() -> { storage.select(ipa); return "已切换游戏版本"; });
+            });
+            choose.setSelected(current);
+            choose.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            choose.setPadding(dp(12), dp(10), dp(12), dp(10));
+            option.addView(choose, new LinearLayout.LayoutParams(0, -2, 1));
+            if (!ZfStorage.BUNDLED.equalsIgnoreCase(ipa.file.getName())) {
+                Button remove = button("删除", false, () -> {
+                    dialog.dismiss();
+                    confirmDeleteIpa(ipa);
+                });
+                remove.setContentDescription("删除 " + ipa.name);
+                remove.setTextColor(palette.dark ? 0xffffaaa4 : 0xff962c29);
+                remove.setBackgroundColor(Color.TRANSPARENT);
+                option.addView(remove, new LinearLayout.LayoutParams(dp(64), -2));
+            }
+            option.setPadding(0, dp(4), 0, dp(4));
+            options.addView(option);
+        }
+        dialog.show();
+        tintDialogButtons(dialog);
+    }
+
+    private void confirmDeleteIpa(ZfIpa ipa) {
+        dialogBuilder().setTitle("删除这份 IPA？")
+            .setMessage(ipa.name + "\n\n农场存档和备份会保留。")
+            .setNegativeButton("取消", null).setPositiveButton("删除", (dialog, which) -> task(() -> {
+                storage.deleteIpa(ipa.file.getName());
+                return "已删除 IPA，农场和备份已保留。";
+            })).show();
+    }
+
     private void gamePage() {
-        LinearLayout version = card("游戏版本", "内置最新中文修复版，也可导入其他版本。");
-        Spinner picker = new Spinner(this); ArrayAdapter<ZfIpa> adapter = new ArrayAdapter<ZfIpa>(this, android.R.layout.simple_spinner_item, versions) {
-            @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
-                TextView v = (TextView)super.getView(position, convertView, parent); v.setTextColor(palette.ink); return v;
-            }
-            @Override public View getDropDownView(int position, View convertView, android.view.ViewGroup parent) {
-                TextView v = (TextView)super.getDropDownView(position, convertView, parent);
-                v.setTextColor(palette.ink); v.setBackgroundColor(palette.surface); return v;
-            }
-        };
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); picker.setAdapter(adapter); picker.setMinimumHeight(dp(48));
-        picker.setBackgroundTintList(ColorStateList.valueOf(palette.line));
-        int current = 0; for (int i = 0; i < versions.size(); i++) if (versions.get(i).file.equals(selected.file)) current = i;
-        picker.setSelection(current); picker.setEnabled(editable()); version.addView(picker);
-        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onNothingSelected(AdapterView<?> p) {}
-            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
-                ZfIpa choice = versions.get(pos);
-                if (!choice.file.equals(selected.file)) task(() -> { storage.select(choice); return "已切换游戏版本"; });
-            }
-        });
+        LinearLayout version = card("游戏版本", null);
+        Button picker = button(selected.name + "  ▾", false, this::versionPicker);
+        picker.setContentDescription("选择游戏版本，" + selected.name);
+        picker.setPadding(dp(10), dp(8), dp(10), dp(8));
+        picker.setEnabled(editable());
+        version.addView(picker, new LinearLayout.LayoutParams(-1, -2));
         version.addView(text("游戏版本 " + selected.version + " · " + String.format(Locale.ROOT, "%.1f MB", selected.file.length() / 1048576.0), 12, palette.muted, false));
         Button importButton = button("导入 IPA", false, () -> chooseFile(IMPORT_IPA)); importButton.setEnabled(editable()); addButton(version, importButton);
-        LinearLayout launch = card("开始游戏", "累计跳过 " + duration(settings.optLong("offset", 0)));
+        LinearLayout launch = card("开始游戏", "社区维护 · 免费开源 · 请勿购买\n累计跳过 " + duration(settings.optLong("offset", 0)));
         simulatedClock = text("", 15, palette.ink, true);
         launch.addView(simulatedClock); updateSimulatedClock();
         if (running) {
@@ -644,11 +687,40 @@ public class ManagerActivity extends Activity {
         Button importButton = button("导入存档或备份", false, () -> { pendingId = selected.appId; chooseFile(IMPORT_SAVE); });
         importButton.setEnabled(editable()); addButton(current, importButton);
         current.addView(text("支持 ZF 完整备份 .zip 和 saveGame.bin2。完整备份包含进度、资料和累计跳过时间。", 12, palette.muted, false));
+        Button reset = button("开新档", false, this::confirmNewFarm);
+        reset.setEnabled(editable() && hasFarmData);
+        addButton(current, reset);
         LinearLayout list = card("备份记录", backups.isEmpty() ? "尚无备份。修改货币和恢复进度前会自动备份。" : "点击记录可恢复、导出或删除。");
         for (File file : backups) {
             String title = file.getName().replaceFirst("_[^_]+\\.zip$", "");
             Button item = button(title, false, () -> backupActions(file)); item.setEnabled(!busy); addButton(list, item);
         }
+    }
+    private void confirmNewFarm() {
+        ZfIpa farm = selected;
+        String message = farm.name + "\n\n先备份当前农场，再清空进度。下次启动将创建新农场，模拟时间沿用当前设置。";
+        for (ZfIpa version : versions) {
+            if (version != farm && version.appId.equals(farm.appId)) {
+                message += "\n使用同一农场的其他 IPA 也会从新档开始。";
+                break;
+            }
+        }
+        dialogBuilder().setTitle("开新档？").setMessage(message)
+            .setNegativeButton("取消", null).setPositiveButton("备份并开新档", (dialog, which) -> task(() -> {
+                if (!storage.selected().appId.equals(farm.appId))
+                    throw new IOException("所选农场已改变，请重新确认。");
+                File backup = storage.resetFarm(farm.appId);
+                if ("recovery".equals(backup.getParentFile().getName())) {
+                    String path = "zf_backups/" + farm.appId + "/recovery/" + backup.getName();
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) dialogBuilder().setTitle("原档需要手动恢复")
+                            .setMessage("已清空农场。原档副本保存在游戏目录的\n" + path)
+                            .setPositiveButton("知道了", null).show();
+                    });
+                    return null;
+                }
+                return "下次启动将创建新农场。可还原「新建农场前」备份找回原农场。";
+            })).show();
     }
     private void backupActions(File file) {
         String id = selected.appId;

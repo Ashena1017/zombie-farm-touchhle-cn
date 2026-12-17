@@ -6,7 +6,7 @@
 > [github.com/Ashena1017/zombie-farm-touchhle-cn](https://github.com/Ashena1017/zombie-farm-touchhle-cn)。**
 > 如果你是在闲鱼、淘宝或其他平台**花钱**买到这个软件包的，请申请退款，**并向平台举报那条商品**：你买到的只是一份可以免费下载的公开文件。
 > 本项目没有付费版，不通过任何中间渠道销售，也不对转卖渠道提供售后。
-> 核对真伪看 Release 说明里的文件大小与 SHA-256；Windows 管理器「免费开源声明」里也会显示它自己的版本标识。
+> 请从本项目的 [最新 Release](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest) 单独下载 [离线验签页](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/verify-download.html)。用新版 Edge 或 Chrome 打开，选择下载的原始 ZIP 或 APK 即可验签，文件留在本机。请勿使用第三方随包附送的验签页。
 
 > **本文档（以及本仓库的多数文档）由 AI 生成**：内容是在实机取证、逐项验证的基础上写的，
 > 但行文由 AI 整理，可能存在表述偏差或滞后。**技术结论以仓库里的脚本、报告与实测为准**；
@@ -30,12 +30,16 @@
 
 | 版本 | 下载 | 适用设备与特点 |
 |---|---|---|
-| **Windows x64** | [下载 Windows ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-social-large-type.zip) | 解压后运行「游戏管理.exe」，可选择 iPhone/iPad、倍率、帧率，使用鼠标滚轮缩放，并管理存档与游戏数值。 |
-| **Android ARM64** | [下载 Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-social-large-type.apk) | 安装后打开「Zombie Farm 游戏管理」。APK 已内置带标题水印的游戏包，支持触屏捏合缩放、帧率、跳过时间、数值与存档管理。 |
+| **Windows x64** | [下载 Windows ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-astra-signed.zip) | 解压后运行「游戏管理.exe」，可选择 iPhone/iPad、倍率、帧率，使用鼠标滚轮缩放，并管理存档与游戏数值。 |
+| **Android ARM64** | [下载 Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-astra-signed.apk) | 安装后打开「Zombie Farm 游戏管理」。APK 已内置带标题水印的游戏包，支持触屏捏合缩放、帧率、跳过时间、数值与存档管理。 |
 
-两份附件和版本说明也可在[最新 Release](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest)查看。
+安装包、签名清单与版本说明见[最新 Release](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest)。
+
+**升级前请备份农场。** Windows 建议解压到新目录，退出游戏后从旧目录复制 `touchHLE/touchHLE_sandbox` 和 `touchHLE/zf_farm_backups`（如有），保留旧目录直到确认进度正确。管理器需要 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。Android 沿用原发布证书，导出备份后可直接覆盖安装，请勿先卸载。
 
 > 最新版本下载见 Releases，历史变更见下方记录。
+
+**2026-12-17 v33fix-astra-signed**　双端新增 Astra 主题和离线验签，完善启动、暂停和帮助页的免费开源声明。Windows 仅保留 Tauri 面板，存档备份按农场分开保存。Android 加强还原前的备份检查，兼容界面也可开新档和删除导入的 IPA，内部版本号为 32。
 
 **2026-12-03 v33fix-social-large-type**　点击农场左下角双人图标，在「邻居」页可以玩离线抓僵尸。僵尸相机现在会保存手动和升级时拍摄的农场照片。社区维护声明、项目地址和群号已放大显示。感谢玩家贡献抓僵尸修复。
 
@@ -80,7 +84,7 @@
 **2026-10-13 入侵修复更新**：Windows 与 Android 已同步修复 touchHLE 的小堆内存释放错误，并补充 Cocos 调度器同步保护。旧分配器可能在加载战斗纹理时覆盖仍在使用的游戏对象，导致入侵闪退；此次修复不需要修改游戏 IPA 或存档。此前稳定闪退的单次 Windows 海盗入侵已由用户确认完成，日志正常退出；Android 已重新构建并通过包校验，本次尚未进行设备端入侵实测。更新前建议先在管理器里备份存档，Android 可直接覆盖安装。
 
 Android 包面向 **ARM64** 设备（Android 5.0/API 21 或更高）；Windows 包面向 Windows 10/11 x64。
-两个版本首次启动管理器时默认跟随系统，强调色默认为豆沙粉。Android 新安装默认 iPhone ×3（1440×960）并使用两指缩放；Windows 提供桌面窗口、倍率与滚轮选项。
+Windows 和 Android 管理器首次启动默认使用 Astra 星夜农场主题与薄荷绿强调色。升级时沿用已保存的主题，在「外观」中选择「恢复默认外观」可切回 Astra。Android 新安装默认 iPhone ×3（1440×960）并使用两指缩放。Windows 提供桌面窗口、倍率与滚轮选项。
 交付包不包含任何玩家 sandbox 存档；首次进入游戏后会为玩家创建新存档。
 
 <p align="center">
@@ -219,7 +223,7 @@ Reforged **原生只有英文**，界面、弹窗、僵尸属性、商店说明�
 
 ### Windows
 
-1. 下载 [Windows x64 ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-social-large-type.zip) 并解压。
+1. 下载 [Windows x64 ZIP](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-windows-x64-v33fix-astra-signed.zip) 并解压。
 2. 双击 **`游戏管理.exe`**；
 3. 选择游戏版本和显示设置，点击「启动游戏」。
 
@@ -227,7 +231,7 @@ Windows 管理器提供帧率、窗口设备/倍率、滚轮缩放、跳过时�
 
 ### Android
 
-1. 在 ARM64 Android 设备上安装 [Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-social-large-type.apk)。
+1. 在 ARM64 Android 设备上安装 [Android APK](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/latest/download/zombie-farm-android-arm64-v33fix-astra-signed.apk)。
 2. 打开应用 **「Zombie Farm 游戏管理」**；
 3. 选择版本并启动。`内置中文版·v33fix·开源免费.ipa` 已内置，管理器会校验其完整性，也可选择额外导入的游戏版本。
 

@@ -1,0 +1,185 @@
+/* Keep the same preview tiles when switching between themes. */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  background: none;
+  padding: 0;
+}
+.modes label span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 5px 8px;
+  border: 1px solid var(--line);
+}
+.modes label .icon { display: none; }
+.modes label span::before {
+  content: "";
+  width: 100%;
+  height: 60px;
+  border-radius: 4px;
+  background: url("farmland.webp") center / cover;
+}
+.modes [value=astra] + span::before { background: url("astra-farm.webp") 78% center / cover; }
+.modes [value=dark] + span::before { background-color: #304167; background-blend-mode: multiply; }
+.modes [value=system] + span::before {
+  background-image: linear-gradient(115deg, transparent 50%, #304167 50%), url("farmland.webp");
+  background-blend-mode: multiply;
+}
+.modes input:checked + span {
+  color: var(--accent-ink);
+  border-color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+  background: var(--tint);
+}
+.modes input:checked + span::after {
+  content: "✓";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 19px;
+  line-height: 19px;
+  text-align: center;
+  border-radius: 50%;
+  color: var(--on-primary);
+  background: var(--accent-ink);
+}
+.swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 620px) {
+  .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modes label span::before { height: 46px; }
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+:root[data-theme=astra] {
+  --background: #0c1d21;
+  --sidebar: #0a191e;
+  --card: #122b2f;
+  --field: #0c2026;
+  --text: #f5f4e9;
+  --muted: #aec7c6;
+  --line: #2a464a;
+  --gold: #ffd389;
+  --on-primary: #0b2022;
+  --danger: #ffaca2;
+  --ok: #83e6b3;
+  --accent: #74e4bf;
+  --accent-ink: color-mix(in srgb, var(--accent) 66%, #ecfff9);
+  --tint: color-mix(in srgb, var(--accent) 14%, var(--card));
+}
+[data-theme=astra] :is(h1, h2, .brand strong, #clock) { letter-spacing: 0; }
+[data-theme=astra] .brand span { color: var(--muted); }
+[data-theme=astra] nav button { border-radius: 6px; }
+[data-theme=astra] nav button[aria-current=page]::before { background: var(--gold); }
+[data-theme=astra] nav button:enabled:hover { background: var(--tint); }
+[data-theme=astra] .sidebar-footer .icon { color: var(--gold); }
+[data-theme=astra] .card { border-radius: 8px; }
+[data-theme=astra] .hero {
+  width: 100%;
+  background: #0b2229 url("astra-farm.webp") 76% 45% / cover;
+  min-height: 205px;
+  aspect-ratio: 36 / 13;
+  border: none;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+[data-theme=astra] .hero::before { display: none; }
+[data-theme=astra] .hero-content { margin: 24px 27px; }
+[data-theme=astra] .hero h2 {
+  color: #fff8df;
+  font-size: 36px;
+  text-shadow: 0 3px #0b1b25;
+  margin-bottom: 22px;
+}
+[data-theme=astra] .hero .hero-title h2 { margin: 0; }
+[data-theme=astra] #hero-credit {
+  color: #a9f4d8; text-shadow: 0 1px 3px #041215;
+  background: #081c24cc; border-radius: 4px; padding-inline: 8px; margin-top: 6px;
+}
+[data-theme=astra] #hero-credit::before { content: "✦"; color: var(--gold); }
+[data-theme=astra] .hero button { min-height: 42px; padding-inline: 16px; font-weight: 650; }
+[data-theme=astra] .hero .secondary { background: #102730; color: #ffdfa6; border-color: #ac9468; }
+[data-theme=astra] .hero .secondary:hover { background: #233e41; }
+[data-theme=astra] .clock-label { display: flex; gap: 15px; align-items: center; }
+[data-theme=astra] .clock-card { flex-wrap: wrap; }
+[data-theme=astra] #clock {
+  font: 600 32px/1.2 Consolas, monospace;
+  color: var(--gold);
+}
+[data-theme=astra]:not(.mobile) .time-actions:has(#reset-time[hidden]) { display: none; }
+[data-theme=astra] .dial {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--field);
+}
+[data-theme=astra] .dial::before, [data-theme=astra] .dial::after {
+  content: "";
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  height: 10px;
+  width: 2px;
+  background: var(--gold);
+  transform-origin: bottom;
+  transform: rotate(var(--hour));
+}
+[data-theme=astra] .dial::after {
+  height: 14px;
+  background: var(--accent-ink);
+  transform: rotate(var(--minute));
+}
+[data-theme=astra] :is(select, input:not([type=radio],[type=checkbox])) { background: var(--field); }
+[data-theme=astra] .setting :is(select, input):enabled:hover { border-color: var(--accent-ink); }
+[data-theme=astra] .setting, [data-theme=astra] .backup-row { border-color: var(--line); }
+[data-theme=astra] .backup-row:has(input:checked) { background: var(--tint); }
+[data-theme=astra] .backup-row small { margin-top: 3px; }
+[data-theme=astra] .card h2::before, [data-theme=astra] dialog > h2::before {
+  content: "✦";
+  display: inline-block;
+  margin-inline-end: 8px;
+  color: var(--gold);
+  font: 17px/1 "Segoe UI Symbol", sans-serif;
+}
+[data-theme=astra] .clock-card h2::before { content: none; }
+[data-theme=astra] dialog { border-color: #416464; border-radius: 10px; }
+[data-theme=astra] dialog::backdrop { background: rgb(3 11 17 / 67%); }
+[data-theme=astra] #notice-dialog::before {
+  content: "";
+  display: block;
+  height: 105px;
+  margin: -24px -24px 20px;
+  background: url("astra-farm.webp") center 42% / cover;
+}
+[data-theme=astra] .channels dt { color: var(--gold); }
+[data-theme=astra] .inline-link { text-underline-offset: 3px; }
+[data-theme=astra] .swatch[aria-pressed=true] .dot { outline-color: var(--gold); }
+[data-theme=astra] .swatch[aria-pressed=true] .dot::after { background: var(--gold); }
+[data-theme=astra].mobile .sidebar, [data-theme=astra].mobile nav { background: var(--sidebar); }
+[data-theme=astra].mobile nav button[aria-current=page] .icon { color: var(--gold); }
+[data-theme=astra].mobile #start { background: var(--accent-ink); color: var(--on-primary); }
+[data-theme=astra].mobile #start::before { color: inherit; }
+[data-theme=astra].mobile .hero { min-height: 182px; }
+[data-theme=astra].mobile .hero-content { display: grid; justify-content: start; margin: 0; padding: 18px; }
+[data-theme=astra].mobile .hero h2 { font-size: 26px; margin: 0; }
+[data-theme=astra].mobile #clock { font-size: 25px; }
+[data-theme=astra].mobile #notice-dialog::before { margin: -20px -20px 16px; }
+@media (max-width: 730px) {
+  [data-theme=astra] .hero { min-height: 224px; }
+  [data-theme=astra] .hero .actions { flex-direction: column; }
+  [data-theme=astra] .hero-content { margin: 14px 16px; }
+  [data-theme=astra] .hero h2 { font-size: 26px; margin-bottom: 14px; }
+  [data-theme=astra] #clock { font-size: 26px; }
+}
+@media (max-width: 435px) {
+  [data-theme=astra] .dial { display: none; }
+  [data-theme=astra].mobile .clock-card { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-theme=astra].mobile .clock-card p { font-size: 12px; }
+  [data-theme=astra].mobile #clock { font-size: 21px; }
+  [data-theme=astra].mobile dialog { border-radius: 14px 14px 0 0; }
+}

@@ -22,10 +22,12 @@ if ($ExpectedVersionCode -le 18) {
     $report = Join-Path $root "zombie_farm_ipa\Zombie Farm ZFR 1.0.zh-CN-complete-final.fixed-fonts-${ipaVersion}fix-notice.report.json"
     $expectedIpa = (Get-Content -Raw -Encoding UTF8 -LiteralPath $report | ConvertFrom-Json).output
     $installedName = 'Zombie_Farm_v29fix.ipa'
-} elseif ($ExpectedVersionCode -le 23) {
-    $report = Join-Path $root 'zombie_farm_ipa\内置中文版·v31fix·开源免费.report.json'
+} elseif ($ExpectedVersionCode -le 31) {
+    $ipaVersion = if ($ExpectedVersionCode -le 23) { 'v31' } elseif ($ExpectedVersionCode -le 26) { 'v32' } else { 'v33' }
+    $baseName = "内置中文版·${ipaVersion}fix·开源免费"
+    $report = Join-Path $root "zombie_farm_ipa\$baseName.report.json"
     $expectedIpa = (Get-Content -Raw -Encoding UTF8 -LiteralPath $report | ConvertFrom-Json).output
-    $installedName = $expectedIpa.name
+    $installedName = "$baseName.ipa"
 }
 $expectedOptions = 'com.playforge.ZombieFarm.ZFR: --fps-limit=60 --device-family=iphone --scale-hack=3 --non-blocking-zero-timeout-run-loop'
 if ($ExpectedVersionCode -lt 23) {
@@ -101,7 +103,7 @@ try {
     try { $packagedHash = Get-Sha256Hex -Stream $ipaStream }
     finally { $ipaStream.Dispose() }
     if ($packagedHash -ne $expectedIpa.sha256 -or $ipaEntry.Length -ne $expectedIpa.size) {
-        throw "The APK IPA does not match the expected $($expectedIpa.name)."
+        throw "The APK IPA does not match the expected $installedName."
     }
     $hashStream = $hashEntry.Open()
     $hashReader = [IO.StreamReader]::new($hashStream, [Text.Encoding]::ASCII)
@@ -161,6 +163,10 @@ $versionCode = [int]$manifestPackage.Groups[2].Value
 if ($versionCode -ne $ExpectedVersionCode) {
     throw "APK versionCode is $versionCode; expected $ExpectedVersionCode."
 }
+$debuggable = $badgingText -cmatch '(?m)^application-debuggable\s*$'
+if ($versionCode -ge 31 -and $debuggable -ne $TestBuild.IsPresent) {
+    throw "APK $expectedId has debuggable=$debuggable; expected $($TestBuild.IsPresent)."
+}
 if ($badgingText -cnotmatch "(?m)^launchable-activity: name='org\.touchhle\.android\.ManagerActivity'") {
     throw 'The APK does not declare the Zombie Farm manager as a launchable activity.'
 }
@@ -168,8 +174,16 @@ if ($badgingText -cnotmatch "(?m)^native-code: 'arm64-v8a'\s*$") {
     throw 'The APK must contain only arm64-v8a native code.'
 }
 
-$signing = & (Join-Path $buildTools.FullName 'apksigner.bat') verify --print-certs $ApkPath
+$signing = & (Join-Path $buildTools.FullName 'apksigner.bat') verify --verbose --print-certs $ApkPath
 if ($LASTEXITCODE -ne 0) { throw "APK signature verification failed (exit $LASTEXITCODE)." }
+if (-not $TestBuild -and $versionCode -ge 32) {
+    foreach ($scheme in 1, 2, 3) {
+        if (($signing -join "`n") -notmatch "(?m)^Verified using v$scheme scheme .*: true\s*$") {
+            throw "Missing Android v$scheme signature."
+        }
+    }
+    Write-Host 'Android APK verification: v1 + v2 + v3'
+}
 $signers = [regex]::Matches(($signing -join "`n"), '(?m)^Signer #\d+ certificate SHA-256 digest:\s*([a-fA-F0-9]{64})\s*$')
 if ($signers.Count -ne 1) { throw 'The APK must have exactly one signing certificate.' }
 $actualCertificate = $signers[0].Groups[1].Value
@@ -182,5 +196,6 @@ if ($TestBuild -and $actualCertificate -eq $officialCertificate) {
 
 Write-Host "Android application ID: $($manifestPackage.Groups[1].Value)"
 Write-Host "Android versionCode: $versionCode"
+Write-Host "Android debuggable: $debuggable"
 Write-Host "Android signing certificate SHA-256: $actualCertificate"
 Write-Host 'RESULT: PASS'

@@ -2,6 +2,8 @@
 
 mod appearance;
 mod bridge;
+#[cfg(feature = "signed-distribution")]
+mod integrity;
 mod win;
 
 use appearance::Appearance;
@@ -70,7 +72,7 @@ fn dispatch(app: AppHandle, action: &str, data: Value) -> Result<Value> {
                 .set_theme(appearance.native_theme())
                 .map_err(|e| e.to_string())?;
             let mut result = serde_json::to_value(appearance).map_err(|e| e.to_string())?;
-            result["notice"] = json!(std::env::var("ZFR_MANAGER_NO_NOTICE").as_deref() != Ok("1"));
+            result["notice"] = json!(true);
             Ok(result)
         }
         "browseIpa" => {
@@ -102,15 +104,25 @@ async fn manager(app: AppHandle, action: String, data: Value) -> Result<Value> {
 }
 
 fn run() -> Result<()> {
-    let backend = Arc::new(Backend::new(Layout::detect()?));
+    let layout = Layout::detect()?;
+    #[cfg(feature = "signed-distribution")]
+    {
+        if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--integrity-json")) {
+            println!("{}", integrity::report(&layout.install)?);
+            return Ok(());
+        }
+        integrity::preflight(&layout.install).map_err(|reason| format!(
+            "整合包校验失败。{reason}。为保护存档，未运行管理脚本。\n\n本项目免费开源，请保留原存档并从项目主页重新下载到空目录。\nhttps://github.com/Ashena1017/zombie-farm-touchhle-cn"
+        ))?;
+    }
+    let backend = Arc::new(Backend::new(layout));
     if bridge::check_requested() {
         return bridge::package_check(&backend);
     }
     if tauri::webview_version().is_err() {
-        win::message(ptr::null_mut(), "未检测到 Microsoft Edge WebView2 运行时，将打开兼容界面。安装 WebView2 后即可使用新版外观。", MB_OK | MB_ICONINFORMATION);
-        return backend.layout.fallback();
+        return Err("游戏管理需要 Microsoft Edge WebView2 运行时。请安装或修复后重新打开。\nhttps://developer.microsoft.com/microsoft-edge/webview2/".into());
     }
-    let Some(instance) = win::Instance::acquire(&backend.layout.emulator)? else {
+    let Some(_instance) = win::Instance::acquire(&backend.layout.emulator)? else {
         win::message(
             ptr::null_mut(),
             "这个目录的游戏管理器已经打开了。",
@@ -128,26 +140,18 @@ fn run() -> Result<()> {
         .manage(Arc::clone(&backend))
         .invoke_handler(tauri::generate_handler![manager])
         .build(tauri::generate_context!());
-    match app {
-        Ok(app) => {
-            app.run(|_, _| {});
-            Ok(())
-        }
-        Err(error) => {
-            drop(instance);
-            win::message(
-                ptr::null_mut(),
-                &format!("无法打开 WebView2 界面，将使用兼容界面。\n{error}"),
-                MB_OK | MB_ICONWARNING,
-            );
-            backend.layout.fallback()
-        }
-    }
+    let app = app.map_err(|error| format!(
+        "无法启动游戏管理。请检查 Microsoft Edge WebView2 运行时并重试。\n{error}"
+    ))?;
+    app.run(|_, _| {});
+    Ok(())
 }
 
 fn main() {
     if let Err(error) = run() {
-        if bridge::check_requested() {
+        if bridge::check_requested()
+            || std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--integrity-json"))
+        {
             eprintln!("{error}");
         } else {
             win::message(ptr::null_mut(), &error, MB_OK | MB_ICONERROR);

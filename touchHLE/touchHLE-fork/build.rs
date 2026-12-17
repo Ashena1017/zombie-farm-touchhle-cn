@@ -21,6 +21,8 @@ pub fn main() {
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&manifest_path).expect("read release.json"))
             .expect("parse release.json");
+    let tag = manifest["tag"].as_str().expect("release tag");
+    println!("cargo:rustc-env=ZFR_RELEASE_TAG={tag}");
     let name = if std::env::var("CARGO_CFG_TARGET_OS").unwrap() == "android" {
         &manifest["android"]["installedIpaName"]
     } else {

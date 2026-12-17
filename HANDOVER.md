@@ -1,10 +1,23 @@
 # 项目维护交接
 
-核对日期为 2026-11-28。旧交接的 §0–§50 保存在 [历史交接](docs/HANDOVER_HISTORY.md)，其中的路径和构建命令对应迁移前的环境。玩家下载和安装见 [README.md](README.md)。
+核对日期为 2026-12-17。旧交接的 §0–§50 保存在 [历史交接](docs/HANDOVER_HISTORY.md)，其中的路径和构建命令对应迁移前的环境。玩家下载和安装见 [README.md](README.md)。
 
 ## 当前发行
 
-Windows x64 和 Android ARM64 使用同一份 v33 中文 IPA，Android 内部版本号为 30。[本版下载](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v33fix-social-large-type)
+[下载 v33fix-astra-signed](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v33fix-astra-signed)。Windows x64 和 Android ARM64 继续使用 v33fix 内置 IPA。Android 内部版本号为 32，沿用原安装证书。两端首次安装默认使用 Astra 星夜农场，升级时保留已有主题。迁移存档见 [README](README.md#下载与版本)。
+
+- Windows 管理器使用 Tauri 和 WebView2，旧 WinForms 面板已停用。固定运行文件的签名清单包含 39 项，玩家的存档、配置和额外 IPA 不参与核验。
+- Android 正式包关闭调试，检查 v1、v2、v3 签名和 16 KiB 对齐。Android 的原生兼容界面继续保留。
+- 下载验真使用 [Ed25519 公钥](release-ed25519.pub)。安装包、下载清单、签名及离线验签页一同发布。详见[验签步骤](scripts/README.md#发行签名与下载验真)。
+
+| 下载文件 | 大小（字节） | SHA-256 |
+| --- | ---: | --- |
+| `zombie-farm-windows-x64-v33fix-astra-signed.zip` | 98,832,678 | `80c3e2b2ebd95f6fcf6f46031674b6423bd89d0617d398eab5f62cb0525869ed` |
+| `zombie-farm-android-arm64-v33fix-astra-signed.apk` | 102,821,324 | `ea3dd80c52746fa550676d63c1cd705b26a6ece971120595540c7c85891e5557` |
+
+## v33fix-social-large-type 发行记录
+
+Windows x64 和 Android ARM64 使用同一份 v33 中文 IPA，Android 内部版本号为 30。[历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v33fix-social-large-type)
 
 - 农场左下角的双人图标打开原作社交侧栏。「邻居」可启动离线抓僵尸，结算会增加农场经验。抓僵尸移植自玩家贡献的修复。
 - 僵尸相机可保存手动及升级时拍摄的农场照片。Windows 保存到「图片 → ZombieFarm」，Android 保存到系统相册的「ZombieFarm」。
@@ -17,7 +30,7 @@ Windows x64 和 Android ARM64 使用同一份 v33 中文 IPA，Android 内部版
 
 ## v32fix-new-farm 发行记录
 
-Windows x64 和 Android ARM64 已发布 `v32fix-new-farm`，内置 v32 中文 IPA，Android 内部版本号为 26。[本版下载](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v32fix-new-farm)
+Windows x64 和 Android ARM64 已发布 `v32fix-new-farm`，内置 v32 中文 IPA，Android 内部版本号为 26。[历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v32fix-new-farm)
 
 - **开新档**。在「存档管理 → 当前存档」选择「开新档」，确认后会自动备份旧农场，下次启动游戏即可重新开始。模拟时间沿用当前设置。要找回原农场，在备份里选择「新建农场前」并还原。
 - **Android 版本管理**。新版手机管理器可在跟随配色的列表里切换或删除 IPA。当前内置版受保护，删除其他 IPA 会保留农场和备份。
@@ -32,7 +45,7 @@ Windows 发行包在空目录启动并运行 45 秒通过。MuMu 玩家版从 v2
 
 ## v32fix-save-recovery 发行记录
 
-Windows x64 和 Android ARM64 同步发布 `v32fix-save-recovery`，Android 内部版本号为 25。两端继续使用 v32 中文 IPA。[双端下载与版本说明](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v32fix-save-recovery)
+Windows x64 和 Android ARM64 同步发布 `v32fix-save-recovery`，Android 内部版本号为 25。两端继续使用 v32 中文 IPA。[历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v32fix-save-recovery)
 
 - Windows 和 Android 的游戏管理会在备份或还原内置游戏的 v14 农场时检查玩家数据和任务进度，识别只写了一部分的存档。
 - Windows 的模拟时间文件损坏时，现在可以直接还原有效备份。还原前会把损坏的时钟文件和已有主档保存在该农场的 `Documents/recovery/`。
@@ -58,18 +71,18 @@ Windows x64 和 Android ARM64 现共用 v32 中文 IPA。原有农场存档可�
 | `zombie-farm-windows-x64-v32fix.zip` | 98,405,051 | `2ba22b6f0eea93ccf651077ad4b3e48df21ab37f94e5070eb1e7546c36486042` |
 | `zombie-farm-android-arm64-v32fix.apk` | 105,108,086 | `c274f18b6e019f0c3efcfb5baaeaa480dd8301ed07d470ed3c531663ea0fb5fe` |
 
-Windows 便携 ZIP 在空目录解压后，管理器自检通过，游戏窗口运行 45 秒并记录到 CPU 模拟启动。Android 正式包在 MuMu 从 v23 同签名覆盖到 v24，已核对已安装 APK、主存档、模拟器选项和管理器设置。独立 QA 包通过 85 项设备检查。 [下载与源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v32fix)
+Windows 便携 ZIP 在空目录解压后，管理器自检通过，游戏窗口运行 45 秒并记录到 CPU 模拟启动。Android 正式包在 MuMu 从 v23 同签名覆盖到 v24，已核对已安装 APK、主存档、模拟器选项和管理器设置。独立 QA 包通过 85 项设备检查。 [历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v32fix)
 
 ## v31fix-time-reset 记录
 
-Windows x64 和 Android ARM64 共用 v31 中文 IPA。用过「快进并启动」后，在管理器的「模拟时间」处选择「重置为当前时间」并确认，即可清零累计偏移。游戏使用 IPA 声明的初始方向。[下载双端发行包](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v31fix-time-reset)
+Windows x64 和 Android ARM64 共用 v31 中文 IPA。用过「快进并启动」后，在管理器的「模拟时间」处选择「重置为当前时间」并确认，即可清零累计偏移。游戏使用 IPA 声明的初始方向。[历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v31fix-time-reset)
 
 - Android 内部版本号为 23。APK 共 105,093,448 字节，SHA-256 `0189aef6d6249d3eea49bfc5c8736008fc3158bcf47fad1ae7f597bd2c486c3d`。MuMu 从 v22 同签名覆盖安装，64 项设备检查通过。实测取消时保留两小时偏移，确认后归零，并成功横屏启动游戏、返回管理器。升级和测试前后的存档 SHA-256 一致。
 - Windows ZIP 共 98,402,368 字节，SHA-256 `19066e7ea141054439cf9e3ecd391aff8842c3eb89bac2c8eaa9d6514d9676be`。管理器后台将 7,200 秒偏移清零后读回一致，存档校验通过。便携包解压后游戏独立运行 45 秒通过。
 
 ## v31fix-mobile-layout 记录
 
-Android ARM64（内部版本号 22）与 Windows x64 共用 v31 中文 IPA。Android 在竖屏使用底部导航，横屏使用左侧导航。手机布局来自 `windows/launcher/ui/android.css`。Android 8.0 及以上且系统 WebView 105 及以上使用 Tauri 界面，其余受支持设备使用原生兼容界面。[下载双端发行包](https://github.com/Ashena1017/zombie-farm-touchhle-cn/releases/tag/v31fix-mobile-layout)
+Android ARM64（内部版本号 22）与 Windows x64 共用 v31 中文 IPA。Android 在竖屏使用底部导航，横屏使用左侧导航。手机布局来自 `windows/launcher/ui/android.css`。Android 8.0 及以上且系统 WebView 105 及以上使用 Tauri 界面，其余受支持设备使用原生兼容界面。[历史源码](https://github.com/Ashena1017/zombie-farm-touchhle-cn/tree/v31fix-mobile-layout)
 
 - Android APK 共 105,301,720 字节，SHA-256 为 `8e72aa53dbb2d255955c89c4161ef737f4bd99089a78a3c2509753adb5fecd49`。MuMu Android 15 验证了同签名更新、手机布局、游戏启动与返回，64 项设备检查通过。
 - Windows ZIP 共 98,981,683 字节，SHA-256 为 `6ff9fd60dda7a34d580ea15984669c7d1f95c8ecb6c7b1adafc4b383b8a67c7c`。解压后独立启动运行 45 秒通过。
@@ -135,7 +148,7 @@ Windows 修复损坏的额外 IPA 误用内置游戏存档的问题，并加快�
 
 | 涉及范围 | 文件或目录 |
 |---|---|
-| Windows 管理器 | [GameManager.ps1](windows/GameManager.ps1)。根目录的 [Play-Windows.bat](Play-Windows.bat) 启动管理器，无控制台宿主的源码与重建脚本在 [windows/launcher/](windows/launcher)。 |
+| Windows 管理器 | [Tauri 宿主](windows/launcher/)、[页面](windows/launcher/ui/)、[后台命令](windows/ManagerWorker.ps1)、[存档与设置](windows/GameManager.ps1)。使用 [Play-Windows.bat](Play-Windows.bat) 启动。 |
 | Android 管理器 | [org.touchhle.android](touchHLE/touchHLE-fork/android/app/src/main/java/org/touchhle/android)，从 `ManagerActivity.java`、`ZfStorage.java`、`ZfIpa.java`、`ZfSave.java` 查起。打包配置在 [app/build.gradle.kts](touchHLE/touchHLE-fork/android/app/build.gradle.kts)。 |
 | 共用模拟器与游戏适配 | [touchHLE-fork/src/](touchHLE/touchHLE-fork/src)。ZFR 的 Objective-C 消息处理从 [zombie_farm.rs](touchHLE/touchHLE-fork/src/objc/messages/zombie_farm.rs) 进入，相机、购买、菜单分别在 [zombie_farm/](touchHLE/touchHLE-fork/src/objc/messages/zombie_farm)。 |
 | IPA 补丁与水印 | [IPA 工具](tools/README.md)、[IPA 文件和补丁记录](zombie_farm_ipa/README.md) 与 [_build_notice_ipa.py](tools/_build_notice_ipa.py)。 |
@@ -168,7 +181,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File windows\GameManager.ps1 -Sel
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\_build_fork_now.ps1
 Get-FileHash -Algorithm SHA256 -LiteralPath run\windows\touchHLE\touchHLE.exe
 # 校验值同步后再打包。仅改管理器可直接打包。
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\_build_release.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\_build_release.ps1 -CommunityBuild
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\_verify_layout.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\_verify_layout_match.ps1
 ```

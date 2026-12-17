@@ -18,6 +18,13 @@ function Read-ManagerIpa($file) {
     return $cached.info
 }
 
+function Get-ManagerBackupName($File) {
+    # The UI uses this label as its selection key. A manually copied Documents
+    # backup can have the same basename as one already in the history directory.
+    if ($File.DirectoryName -eq $script:SaveDir) { return '旧版 · ' + $File.Name }
+    return $File.Name
+}
+
 function Get-ManagerSnapshot {
     $files = @(Get-IpaList)
     $wanted = Get-DefaultIpaPath
@@ -40,7 +47,7 @@ function Get-ManagerSnapshot {
             @{ name = $file.Name; kind = '当前存档'; size = $file.Length; modified = $file.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'); live = $true }
         }
         foreach ($file in (Get-BackupFiles)) {
-            @{ name = $file.Name; kind = $file.BackupKind; size = $file.Length; modified = $file.BackupTime.ToString('yyyy-MM-dd HH:mm:ss'); live = $false; fullFarm = $file.Name -match $script:FarmBackupPattern }
+            @{ name = Get-ManagerBackupName $file; kind = $file.BackupKind; size = $file.Length; modified = $file.BackupTime.ToString('yyyy-MM-dd HH:mm:ss'); live = $false; fullFarm = $file.Name -match $script:FarmBackupPattern }
         }
     })
     $amounts = Get-Currency
@@ -76,7 +83,7 @@ function Get-ManagerVerification {
 function Resolve-ManagerBackups([string[]]$names) {
     $requested = [Collections.Generic.HashSet[string]]::new($names, [StringComparer]::Ordinal)
     foreach ($file in (Get-BackupFiles)) {
-        if ($requested.Remove($file.Name)) { $file.FullName }
+        if ($requested.Remove((Get-ManagerBackupName $file))) { $file.FullName }
     }
     if ($requested.Count) { throw '备份已不存在，请刷新列表。' }
 }

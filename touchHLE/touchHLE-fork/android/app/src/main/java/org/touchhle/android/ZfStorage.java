@@ -470,14 +470,24 @@ public final class ZfStorage {
         boolean moved = false, installed = false, committed = false;
         mkdir(stage);
         try {
+            // ZipInputStream alone treats EOF between entries as a clean end of archive.
+            // Keep the source alongside the staged farm so even document streams can be checked.
+            File source = new File(stage, "backup.zip");
+            try (FileOutputStream out = new FileOutputStream(source)) {
+                copy(input, out, MAX_BACKUP_ARCHIVE_BYTES);
+            }
             JSONObject metadata = null;
             Set<String> names = new HashSet<>();
             BackupLimits limits = new BackupLimits();
-            try (ZipInputStream zip = new ZipInputStream(input)) {
+            try (ZipFile archive = new ZipFile(source);
+                 ZipInputStream zip = new ZipInputStream(new BufferedInputStream(new FileInputStream(source)))) {
+                if (archive.size() > MAX_BACKUP_ENTRIES) throw new IOException("备份包含过多文件");
                 ZipEntry entry;
                 while ((entry = zip.getNextEntry()) != null) {
                     String name = entry.getName();
                     if (!names.add(name) || name.contains("\\")) throw new IOException("备份目录无效");
+                    ZipEntry indexed = archive.getEntry(name);
+                    if (indexed == null || !name.equals(indexed.getName())) throw new IOException("备份文件目录不一致");
                     if (name.equals("zf_backup.json")) {
                         metadata = new JSONObject(new String(ZfIpa.readLimited(zip, MAX_BACKUP_METADATA_BYTES), StandardCharsets.UTF_8));
                     } else {
@@ -497,7 +507,14 @@ public final class ZfStorage {
                         }
                     }
                     zip.closeEntry();
+                    // Streaming to EOF verifies the data CRC and resolves any trailing descriptor.
+                    if (entry.getCrc() != indexed.getCrc() || entry.getSize() != indexed.getSize()
+                            || entry.getCompressedSize() != indexed.getCompressedSize() || entry.getMethod() != indexed.getMethod())
+                        throw new IOException("备份文件校验失败，请重新获取完整备份");
                 }
+                if (names.size() != archive.size()) throw new IOException("备份文件数量不一致");
+            } catch (ZipException | EOFException e) {
+                throw new IOException("备份 ZIP 损坏或不完整，请重新获取完整备份", e);
             }
             if (metadata == null || metadata.optInt("format") != 1 || !id.equals(metadata.optString("appId")))
                 throw new IOException("请选择当前游戏版本的 ZF 存档备份");

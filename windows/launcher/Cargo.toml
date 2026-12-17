@@ -18,8 +18,10 @@ serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
 sha2 = "0.10"
+ring = "0.17.14"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_WindowsAndMessaging"] }
 
 [features]
+signed-distribution = []
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]

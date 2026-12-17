@@ -18,7 +18,7 @@ impl Appearance {
                 && value.starts_with('#')
                 && value.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
         };
-        matches!(self.theme.as_str(), "light" | "dark" | "system")
+        matches!(self.theme.as_str(), "astra" | "light" | "dark" | "system")
             && valid_color(&self.accent)
             && valid_color(&self.custom)
     }
@@ -34,12 +34,13 @@ impl Appearance {
             let theme = match legacy.trim_start_matches('\u{feff}').trim() {
                 "1" => "dark",
                 "0" => "light",
-                _ => "system",
+                _ => "astra",
             };
+            let accent = if theme == "astra" { "#74E4BF" } else { "#B57B98" };
             Self {
                 theme: theme.into(),
-                accent: "#B57B98".into(),
-                custom: "#B57B98".into(),
+                accent: accent.into(),
+                custom: accent.into(),
                 is_custom: false,
             }
         })
@@ -62,7 +63,7 @@ impl Appearance {
 
     pub fn native_theme(&self) -> Option<tauri::Theme> {
         match self.theme.as_str() {
-            "dark" => Some(tauri::Theme::Dark),
+            "astra" | "dark" => Some(tauri::Theme::Dark),
             "light" => Some(tauri::Theme::Light),
             _ => None,
         }
@@ -89,13 +90,15 @@ mod tests {
     }
 
     #[test]
-    fn first_open_uses_system_theme_and_dusty_rose() {
+    fn first_open_uses_astra_and_mint() {
         with_install("first", |root| {
             let first = Appearance::load(root);
-            assert_eq!(first.theme, "system");
-            assert_eq!(first.accent, "#B57B98");
+            assert_eq!(first.theme, "astra");
+            assert_eq!(first.accent, "#74E4BF");
             assert!(!first.is_custom);
-            assert_eq!(first.native_theme(), None);
+            assert_eq!(first.native_theme(), Some(tauri::Theme::Dark));
+            first.save(root).unwrap();
+            assert_eq!(Appearance::load(root).theme, "astra");
         });
     }
 
@@ -131,7 +134,7 @@ mod tests {
         with_install("corrupt", |root| {
             let path = root.join("launcher_appearance.json");
             fs::write(&path, "{").unwrap();
-            assert_eq!(Appearance::load(root).theme, "system");
+            assert_eq!(Appearance::load(root).theme, "astra");
             fs::write(root.join("launcher_night_mode.txt"), "0").unwrap();
             fs::write(
                 &path,

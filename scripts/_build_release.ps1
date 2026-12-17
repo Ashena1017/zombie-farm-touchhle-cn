@@ -2,6 +2,7 @@
 param(
     [string]$Root = (Split-Path -Parent $PSScriptRoot),
     [string]$OutputDir = (Join-Path $Root 'dist\windows'),
+    [switch]$CommunityBuild,
     [switch]$SkipVerify
 )
 $ErrorActionPreference = 'Stop'
@@ -51,13 +52,19 @@ try {
     # --- the manager, at the top level -----------------------------------------
     Log ''
     Log '--- manager (top level) ---'
-    & (Join-Path $windowsDir 'launcher\build.ps1') -Destination (Join-Path $release '游戏管理.exe')
-    New-Item -ItemType Directory -Path (Join-Path $release 'compat') | Out-Null
-    foreach ($f in @('GameManager.ps1', 'ManagerWorker.ps1', 'GameOutput.cs', 'compat\WinForms.ps1')) {
+    & (Join-Path $windowsDir 'launcher\build.ps1') -SignedDistribution:(-not $CommunityBuild) -Destination (Join-Path $release '游戏管理.exe')
+    foreach ($f in @('GameManager.ps1', 'ManagerWorker.ps1', 'GameOutput.cs')) {
         $src = Join-Path $windowsDir $f
         if (-not (Test-Path -LiteralPath $src)) { throw "missing: $src" }
         Copy-Item -LiteralPath $src -Destination (Join-Path $release $f)
         Log ("  {0,-30} {1,12:N0} B" -f $f, (Get-Item -LiteralPath $src).Length)
+    }
+    if (-not $CommunityBuild) {
+        $core = Join-Path $release 'GameManager.ps1'
+        $source = [IO.File]::ReadAllText($core)
+        $marker = '$script:SignedDistribution = $false'
+        if (-not $source.Contains($marker)) { throw 'Missing signed build marker.' }
+        [IO.File]::WriteAllText($core, $source.Replace($marker, '$script:SignedDistribution = $true'), [Text.UTF8Encoding]::new($true))
     }
     Copy-Item -LiteralPath $manifestPath -Destination $release
 
@@ -213,11 +220,11 @@ try {
   <li>全屏 / 窗口模式</li>
   <li>改金币和脑子</li>
   <li>备份、还原、删除存档</li>
-  <li>在「外观」里选择浅色、深色、跟随系统，或自定义强调色</li>
+  <li>首次启动使用 Astra 星夜农场主题。在「外观」里还可以选择浅色、深色、跟随系统，或自定义强调色。</li>
 </ul>
 <div class="tip">设置改完立刻生效，不用点保存。</div>
 <p>农场里有僵尸后，点左下角的双人图标打开社交页，再点「抓僵尸」开始小游戏。僵尸相机拍下的农场照片会保存到 Windows 的「图片」文件夹下的 <code>ZombieFarm</code>。</p>
-<p>每次打开管理器都会显示「免费开源声明」，点击「我知道了」即可进入。后台会核对模拟器和内置 IPA；
+<p>每次打开管理器都会显示「免费开源声明」，点击「我知道了」即可进入。本项目签名版会核对发行清单、管理器、模拟器和内置 IPA。
 如提示文件缺失或与官方发布不一致，可在「文件校验」查看具体文件并从项目主页重新下载。</p>
 
 <h2>二、设置都是什么意思</h2>
@@ -300,13 +307,13 @@ try {
   <tr><th>文件 / 文件夹</th><th>作用</th></tr>
   <tr><td>游戏管理.exe</td><td>双击这个启动管理器</td></tr>
   <tr><td>GameManager.ps1、ManagerWorker.ps1</td><td>管理器读写游戏设置、存档和备份时使用的后台脚本，请与 EXE 一起保留</td></tr>
-  <tr><td>compat\WinForms.ps1</td><td>电脑缺少 WebView2 时使用的兼容界面</td></tr>
   <tr><td>*.dll</td><td>C++ 运行库</td></tr>
   <tr><td>zombie_farm_ipa\</td><td>游戏本体（IPA 文件放这里）</td></tr>
   <tr><td>touchHLE\</td><td>模拟器本体，不用管它</td></tr>
   <tr><td>使用说明.html</td><td>本文件</td></tr>
   <tr><td>请勿购买.txt</td><td>免费声明与官方地址，内容与本文顶部相同</td></tr>
-  <tr><td>校验.bat</td><td>双击核对文件有没有被改过（用系统自带的 certutil，不联网、不改文件）</td></tr>
+  <tr><td>release-files.json 和 .sig</td><td>社区发行版的关键文件清单和 Ed25519 签名。个人构建不含发行签名。</td></tr>
+  <tr><td>校验.bat</td><td>本地文件自检。验证下载来源请从项目主页获取独立核验工具</td></tr>
   <tr><td>SHA256SUMS.txt</td><td>包内每个文件的 SHA-256，可手动或脚本核对</td></tr>
 </table>
 <p>想换游戏版本，可以把其他 <code>.ipa</code> 加进 <code>zombie_farm_ipa\</code>，在管理器的「游戏版本 (IPA)」里选择。请保留原有的内置 IPA。它缺失或内容发生变化时，管理器会提示安装包可能是改版。</p>
@@ -317,12 +324,13 @@ try {
 
 <h2>五、存档在哪</h2>
 <p>首次进入游戏后会在 <code>touchHLE\touchHLE_sandbox</code> 中创建新的玩家存档；交付包不预置任何人物进度。</p>
-<div class="warn">删除它就会重新开始。建议先用管理器里的「新增备份」存一份，出问题随时能还原。</div>
+<p>想重新开始，请退出游戏，在「存档管理 → 当前存档」选择「开新档」。管理器会先备份原农场，下次启动就能创建新农场。要找回原进度，请还原「新建农场前」的备份。</p>
+<div class="warn">请勿手动删除存档目录。换电脑或升级前，请先退出游戏，保留 <code>touchHLE\touchHLE_sandbox</code> 和 <code>touchHLE\zf_farm_backups</code> 两个目录，分别存放游戏进度和管理器备份。旧版备份可能也在存档目录中。</div>
 
 <h2>六、电脑要求</h2>
 <ul>
   <li>Windows 10 / 11 64 位</li>
-  <li>新版管理界面使用 Microsoft Edge WebView2 运行时。系统缺少该组件时会打开兼容界面。</li>
+  <li>游戏管理需要 Microsoft Edge WebView2 运行时。若缺少该组件，请从<a href="https://developer.microsoft.com/microsoft-edge/webview2/">微软网站</a>安装后再打开。</li>
   <li>支持 OpenGL 的显卡（近十年的集显或独显都可以）</li>
 </ul>
 
@@ -407,7 +415,6 @@ try {
         @{ Rel = 'GameManager.ps1';                       File = (Join-Path $release 'GameManager.ps1') },
         @{ Rel = 'GameOutput.cs'; File = (Join-Path $release 'GameOutput.cs') },
         @{ Rel = 'ManagerWorker.ps1';                     File = (Join-Path $release 'ManagerWorker.ps1') },
-        @{ Rel = 'compat\WinForms.ps1';                  File = (Join-Path $release 'compat\WinForms.ps1') },
         @{ Rel = 'release.json';                          File = (Join-Path $release 'release.json') },
         @{ Rel = '游戏管理.exe';                          File = (Join-Path $release '游戏管理.exe') },
         @{ Rel = '请勿购买.txt';                          File = (Join-Path $release '请勿购买.txt') }
@@ -433,7 +440,7 @@ try {
     foreach ($line in @(
         'echo.',
         'if "!FAILS!"=="0" (',
-        '  echo   全部通过：这些文件和官方发布的一致。',
+        '  echo   本地指纹比对通过。核对下载来源请使用项目主页的独立验签工具。',
         ') else (',
         '  echo   有 !FAILS! 个文件对不上，可能被替换或被改过。',
         '  echo   请从官方地址重新下载：https://github.com/Ashena1017/zombie-farm-touchhle-cn',
@@ -470,6 +477,11 @@ try {
     [System.IO.File]::WriteAllLines((Join-Path $release '校验.bat'), $bat,
         (New-Object System.Text.UTF8Encoding($false)))
     Log ("  {0,-30} {1,12:N0} B" -f '校验.bat', (Get-Item -LiteralPath (Join-Path $release '校验.bat')).Length)
+
+    if (-not $CommunityBuild) {
+        & python (Join-Path $PSScriptRoot 'release_signatures.py') sign-files $release
+        if ($LASTEXITCODE -ne 0) { throw 'Could not sign the release. Use -CommunityBuild for unsigned builds.' }
+    }
 
     # --- SHA256SUMS.txt ---------------------------------------------------------
     # Every file in the bundle except itself, in `sha256sum -c` format. The .bat
@@ -508,7 +520,9 @@ try {
         $release, $archive, [IO.Compression.CompressionLevel]::Optimal, $true)
 
     if (-not $SkipVerify) {
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '_verify_release.ps1') -ZipPath $archive
+        $verifyArgs = @()
+        if (-not $CommunityBuild) { $verifyArgs += '-ExpectedSigned' }
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '_verify_release.ps1') -ZipPath $archive @verifyArgs
         if ($LASTEXITCODE -ne 0) { throw 'The Windows ZIP did not pass standalone verification.' }
     }
 

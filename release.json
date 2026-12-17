@@ -1,5 +1,5 @@
 {
-  "tag": "v33fix-social-large-type",
+  "tag": "v33fix-astra-signed",
   "ipa": {
     "name": "内置中文版·v33fix·开源免费.ipa",
     "label": "v33fix",
@@ -7,7 +7,7 @@
     "sha256": "1f66fd2499312d721c3565b947659feef387d51eca93f398ffb2044e036cc19f"
   },
   "android": {
-    "versionCode": 30,
+    "versionCode": 32,
     "installedIpaName": "内置中文版·v33fix·开源免费.ipa"
   },
   "cumulativePatch": {

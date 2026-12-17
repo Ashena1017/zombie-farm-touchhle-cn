@@ -3,7 +3,10 @@ package org.touchhle.android;
 
 import android.app.AlertDialog;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -46,6 +49,24 @@ final class ZfAppearanceView extends ScrollView {
         content.addView(header);
 
         content.addView(heading("主题"));
+        FrameLayout astra = new FrameLayout(activity);
+        GradientDrawable sky = shape(FarmSky.SKY, 8, false);
+        if (colors.astra) sky.setStroke(dp(2), ZfAppearance.COLORS[ZfAppearance.MINT]);
+        astra.setBackground(sky);
+        astra.setPadding(dp(3), dp(3), dp(3), dp(3));
+        astra.addView(new FarmSky(activity), new FrameLayout.LayoutParams(dp(132), dp(68), Gravity.BOTTOM | Gravity.RIGHT));
+        Button astraButton = control(colors.astra ? "Astra   ✓" : "Astra", Color.TRANSPARENT, 0xfff2f9f5, false);
+        astraButton.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        astraButton.setPadding(dp(16), 0, 0, 0);
+        astraButton.setTextSize(19);
+        astraButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        astraButton.setContentDescription("Astra");
+        astraButton.setSelected(colors.astra);
+        astraButton.setOnClickListener(v -> selectMode(ZfAppearance.ASTRA));
+        astra.addView(astraButton, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams preview = new LinearLayout.LayoutParams(-1, dp(76));
+        preview.bottomMargin = dp(8);
+        content.addView(astra, preview);
         LinearLayout modes = new LinearLayout(activity);
         modes.setPadding(dp(3), dp(3), dp(3), dp(3));
         modes.setBackground(shape(colors.soft, 10, false));
@@ -58,20 +79,16 @@ final class ZfAppearanceView extends ScrollView {
                 selected ? colors.accentText : colors.muted, false);
             option.setSelected(selected);
             if (selected) option.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            option.setOnClickListener(v -> {
-                appearance.mode = mode;
-                appearance.save();
-                changed.run();
-            });
+            option.setOnClickListener(v -> selectMode(mode));
             modes.addView(option, new LinearLayout.LayoutParams(0, -2, 1));
         }
         content.addView(modes);
         content.addView(heading("强调色"));
 
-        for (int row = 0; row < 2; row++) {
+        for (int row = 0; row < 3; row++) {
             LinearLayout options = new LinearLayout(activity);
-            for (int col = 0; col < 4; col++) {
-                int i = 4 * row + col;
+            for (int col = 0; col < 3; col++) {
+                int i = 3 * row + col;
                 int choice = i == ZfAppearance.COLORS.length ? ZfAppearance.CUSTOM : i;
                 options.addView(swatch(choice), new LinearLayout.LayoutParams(0, -2, 1));
             }
@@ -83,6 +100,60 @@ final class ZfAppearanceView extends ScrollView {
         LinearLayout.LayoutParams resetSize = new LinearLayout.LayoutParams(-2, -2);
         resetSize.topMargin = dp(18);
         content.addView(reset, resetSize);
+    }
+
+    private void selectMode(String mode) {
+        appearance.mode = mode;
+        appearance.save();
+        changed.run();
+    }
+
+    /** The compact launcher and the theme preview share this night landscape. */
+    static final class FarmSky extends View {
+        static final int SKY = 0xff17383e;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path fields = new Path();
+        private final Path barn = new Path();
+
+        FarmSky(ManagerActivity activity) {
+            super(activity);
+            fields.moveTo(0, 68);
+            fields.quadTo(48, 41, 78, 48);
+            fields.quadTo(108, 53, 132, 38);
+            fields.lineTo(132, 68);
+            fields.close();
+            barn.moveTo(65, 52);
+            barn.lineTo(65, 36);
+            barn.lineTo(76, 25);
+            barn.lineTo(96, 25);
+            barn.lineTo(105, 36);
+            barn.lineTo(105, 52);
+            barn.close();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.scale(getWidth() / 132f, getHeight() / 68f);
+            paint.setColor(ZfAppearance.GOLD);
+            canvas.drawCircle(112, 16, 10, paint);
+            paint.setColor(SKY);
+            canvas.drawCircle(108, 13, 9, paint);
+            paint.setColor(0xffd8fff4);
+            canvas.drawCircle(32, 31, 1, paint);
+            canvas.drawCircle(72, 10, 1, paint);
+            canvas.drawCircle(121, 34, 1, paint);
+            canvas.drawOval(47, 14, 49, 24, paint);
+            canvas.drawOval(43, 18, 53, 20, paint);
+            paint.setColor(0xff306561);
+            canvas.drawPath(fields, paint);
+            paint.setColor(0xff102c30);
+            canvas.drawPath(barn, paint);
+            paint.setColor(0xff0c2226);
+            canvas.drawOval(20, 47, 210, 106, paint);
+            paint.setColor(ZfAppearance.GOLD);
+            canvas.drawRect(74, 34, 78, 38, paint);
+            canvas.drawRect(91, 40, 94, 44, paint);
+            canvas.drawRect(96, 40, 99, 44, paint);
+        }
     }
 
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }

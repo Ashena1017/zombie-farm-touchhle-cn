@@ -130,6 +130,9 @@ android {
             env("ZF_TEST_KEY_PASSWORD")?.let { keyPassword = it }
         }
         create("release") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
             storeFile = env("ANDROID_KEYSTORE_PATH")?.let { file(it) }
             storePassword = env("ANDROID_KEYSTORE_PASSWORD")
             keyAlias = env("ANDROID_KEY_ALIAS")
@@ -144,7 +147,7 @@ android {
             }
             signingConfig = signingConfigs.getByName(if (testSigning) "debug" else "release")
             isMinifyEnabled = false
-            isDebuggable = true // allow use of ADB to manage files, etc
+            isDebuggable = testSigning
         }
         debug {
             applicationIdSuffix = ".qa.debug"
@@ -159,13 +162,16 @@ android {
     }
     testBuildType = "release"
 
+    // The generated IPA is an input to both asset merging and release lint.
+    tasks.named("preBuild").configure {
+        dependsOn(bundleZombieFarmIpa)
+    }
     applicationVariants.all {
         val variantName = name.replaceFirstChar { char ->
             if (char.isLowerCase()) char.titlecase() else char.toString()
         }
         tasks.named("merge${variantName}Assets").configure {
             dependsOn("externalNativeBuild${variantName}")
-            dependsOn(bundleZombieFarmIpa)
         }
     }
 

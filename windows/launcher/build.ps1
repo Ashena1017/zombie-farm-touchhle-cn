@@ -1,5 +1,5 @@
 ﻿# Build the portable Tauri manager, including its local UI.
-param([string]$Destination = (Join-Path (Split-Path -Parent $PSScriptRoot) '游戏管理.exe'))
+param([switch]$SignedDistribution, [string]$Destination = (Join-Path (Split-Path -Parent $PSScriptRoot) '游戏管理.exe'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $root 'scripts\_file_hash.ps1')
@@ -20,7 +20,8 @@ $cargo = (Get-Command cargo.exe -ErrorAction Stop).Source
 $Destination = [IO.Path]::GetFullPath($Destination)
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $exe = & $cargo build --locked --release --bin zf-manager --message-format=json-render-diagnostics | ForEach-Object {
+    $extra = if ($SignedDistribution) { @('--features','signed-distribution') } else { @() }
+    $exe = & $cargo build --locked --release @extra --bin zf-manager --message-format=json-render-diagnostics | ForEach-Object {
         $message = $_ | ConvertFrom-Json
         if ($message.reason -eq 'compiler-artifact' -and $message.target.name -eq 'zf-manager' -and $message.executable) {
             $message.executable

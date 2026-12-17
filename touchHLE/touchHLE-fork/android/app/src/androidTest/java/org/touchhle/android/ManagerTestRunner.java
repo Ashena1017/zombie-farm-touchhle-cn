@@ -219,8 +219,8 @@ public class ManagerTestRunner extends Instrumentation {
         prefs.edit().clear().commit();
         try {
             ZfAppearance style = new ZfAppearance(prefs);
-            check(style.accent() == ZfAppearance.COLORS[0] && style.dark(true) && !style.dark(false),
-                "new manager follows both system modes and defaults to dusty pink");
+            check(style.mode.equals(ZfAppearance.ASTRA) && style.accent() == ZfAppearance.COLORS[ZfAppearance.MINT]
+                    && style.dark(true) && style.dark(false), "new manager defaults to Astra in both system modes");
             for (boolean oldDark : new boolean[]{true, false}) {
                 prefs.edit().putBoolean("night_mode", oldDark).apply();
                 style = new ZfAppearance(prefs);
@@ -234,8 +234,8 @@ public class ManagerTestRunner extends Instrumentation {
             check(style.accent() == ZfAppearance.COLORS[2] && style.custom == 0xff00ffaa,
                 "choosing a preset keeps the last custom color");
             style.reset(); style = new ZfAppearance(prefs);
-            check(style.dark(true) && !style.dark(false) && style.choice == 0 && style.custom == ZfAppearance.COLORS[0],
-                "reset restores system mode and original accent");
+            check(style.mode.equals(ZfAppearance.ASTRA) && style.choice == ZfAppearance.MINT
+                    && style.custom == ZfAppearance.COLORS[ZfAppearance.MINT], "reset restores Astra and mint");
             for (boolean dark : new boolean[]{true, false}) {
                 for (int color : new int[]{0xff000000, 0xffffffff, 0xff808080, 0xffb57b98}) {
                     ZfAppearance.Palette p = new ZfAppearance.Palette(color, dark);
@@ -387,6 +387,19 @@ public class ManagerTestRunner extends Instrumentation {
                 reject(() -> store.importSave(id, new ByteArrayInputStream(shortSave)), "raw import rejects missing active quest count");
                 byte[] shortZip = backupZip(id, "sandbox/Documents/saveGame.bin2", Arrays.copyOf(original, 30 + 0x72));
                 reject(() -> store.restore(id, new ByteArrayInputStream(shortZip)), "ZIP restore rejects incomplete quest progress");
+                byte[] completeZip = backupZip(id, "sandbox/Documents/saveGame.bin2", original);
+                // Our fixture has no ZIP comment. Its end record points to the first central header.
+                int directory = ByteBuffer.wrap(completeZip).order(ByteOrder.LITTLE_ENDIAN).getInt(completeZip.length - 6);
+                reject(() -> store.restore(id, new ByteArrayInputStream(completeZip, 0, directory)),
+                    "restore rejects truncation after a complete save and before the ZIP directory");
+                byte[] badCrc = completeZip.clone();
+                badCrc[directory + 16] ^= 1;
+                reject(() -> store.restore(id, new ByteArrayInputStream(badCrc)), "restore checks central directory CRC");
+                byte[] badName = completeZip.clone();
+                badName[directory + 46] = 'x';
+                reject(() -> store.restore(id, new ByteArrayInputStream(badName)), "restore checks central directory names");
+                File[] restoreStages = root.listFiles((dir, name) -> name.startsWith(".zf-restore-"));
+                check(restoreStages != null && restoreStages.length == 0, "failed ZIP restore removes staged archives");
                 check(Arrays.equals(changed, ZfStorage.bytes(store.live(id))) && store.backups(id).size() == 2,
                     "incomplete imports leave the live save and backup list intact");
                 check(ZfSave.read("com.playforge.ZombieFarmChinese", shortSave).gold == 200,

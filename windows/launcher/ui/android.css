@@ -67,6 +67,11 @@
   background: linear-gradient(0deg, rgb(26 33 25 / 82%), transparent 72%), url("farmland.webp") center 55% / cover;
 }
 .mobile .hero::before { display: none; }
+.mobile .hero-title { margin: 0; }
+.mobile #hero-credit { color: #fff; text-shadow: 0 1px 4px #000; }
+.mobile:not([data-theme=astra]) #hero-credit {
+  background: #11261cda; padding-inline: 9px; border-radius: 5px;
+}
 .mobile .hero-content { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 16px; }
 .mobile .hero h2 { color: white; margin: 0; font-size: clamp(24px, 7vw, 32px); text-shadow: 0 1px 4px #15201066; }
 .mobile #start { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 24px; padding-inline: 18px; }

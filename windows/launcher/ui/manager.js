@@ -6,9 +6,10 @@ const mobile = /Android/i.test(navigator.userAgent);
 const projectUrl = "https://github.com/Ashena1017/zombie-farm-touchhle-cn";
 const palette = [
   ["豆沙粉", "#B57B98"], ["珊瑚红", "#CB705D"], ["琥珀橙", "#B57732"],
-  ["青绿", "#469782"], ["湖蓝", "#568EB5"], ["丁香紫", "#7957A7"], ["石墨灰", "#75818D"]
+  ["青绿", "#469782"], ["湖蓝", "#568EB5"], ["丁香紫", "#7957A7"], ["石墨灰", "#75818D"],
+  ["薄荷绿", "#74E4BF"]
 ];
-const defaults = { theme: "system", accent: palette[0][1], custom: palette[0][1], isCustom: false };
+const defaults = { theme: "astra", accent: "#74E4BF", custom: "#74E4BF", isCustom: false };
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 const calendar = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
 const clock = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -196,17 +197,20 @@ byId("question-no").addEventListener("click", () => byId("question").close());
 byId("question-yes").addEventListener("click", () => byId("question").close("yes"));
 
 function updateTheme() {
-  const mode = appearance.theme === "system" ? (systemDark.matches ? "dark" : "light") : appearance.theme;
+  const dark = appearance.theme === "system" ? systemDark.matches : appearance.theme !== "light";
+  document.documentElement.dataset.theme = appearance.theme;
+  const mode = dark ? "dark" : "light";
   document.documentElement.dataset.mode = mode;
   document.documentElement.dataset.customColor = String(appearance.isCustom);
   document.documentElement.style.setProperty("--accent", appearance.accent);
-  if (mobile && !CSS.supports("color", "color-mix(in srgb, black, white)")) {
+  if (!CSS.supports("color", "color-mix(in srgb, black, white)")) {
     const channels = appearance.accent.slice(1).match(/../g).map(c => parseInt(c, 16));
-    const dark = mode === "dark";
     const mix = (base, weight) => "rgb(" + channels.map((c, i) => Math.round(c * weight + base[i] * (1 - weight))).join(",") + ")";
     const style = document.documentElement.style;
-    style.setProperty("--accent-ink", mix(dark ? [255,246,254] : [23,20,25], appearance.isCustom ? .39 : .57));
-    style.setProperty("--tint", mix(dark ? [44,41,45] : [255,254,252], .19));
+    const astra = appearance.theme === "astra";
+    style.setProperty("--accent-ink", astra && appearance.accent === defaults.accent ? defaults.accent :
+      mix(dark ? [255,246,254] : [23,20,25], appearance.isCustom ? .39 : .57));
+    style.setProperty("--tint", mix(astra ? [18,43,47] : dark ? [44,41,45] : [255,254,252], .19));
   }
   for (const radio of document.querySelectorAll("input[name=theme]")) radio.checked = radio.value === appearance.theme;
   for (const button of byId("swatches").children) {
@@ -384,6 +388,12 @@ function updateClock() {
   if (!snapshot) return;
   const date = simulatedDate();
   if (!byId("game").hidden) {
+    const dial = document.querySelector(".dial");
+    dial.hidden = !date;
+    if (date && appearance.theme === "astra") {
+      dial.style.setProperty("--hour", (date.getHours() * 30 + date.getMinutes() / 2) + "deg");
+      dial.style.setProperty("--minute", date.getMinutes() * 6 + "deg");
+    }
     byId("clock").textContent = date ? clock.format(date) : "--:--:--";
     const day = date ? calendar.format(date) : "无法读取模拟时间，请检查累计时间偏移。";
     if (byId("clock-date").textContent !== day) byId("clock-date").textContent = day;
@@ -603,7 +613,7 @@ byId("reset-farm").onclick = () => {
     const previous = new Set(snapshot.saves.map(save => save.name));
     const updated = await invoke("resetFarm", { appId });
     drawSnapshot(updated);
-    const created = updated.saves.find(save => !save.live && !previous.has(save.name));
+    const created = updated.saves.find(save => !save.live && !previous.has(save.name) && (mobile || save.fullFarm));
     for (const box of byId("save-list").querySelectorAll("input")) box.checked = box.value === created?.name;
     updateSelection();
     notify(updated.recoveryFile ? "已清空农场。原档需要手动恢复，副本在 " + updated.recoveryFile :
@@ -647,7 +657,13 @@ saveAction("write-currency", "setCurrency", async () => {
   if (await ask("修改存档", "金币 " + number.format(gold) + "，脑子 " + number.format(brains) + "。写入前将自动备份当前存档。", "确认写入")) return { gold, brains };
 });
 
+byId("hero-credit").onclick = showNotice;
+byId("integrity-warning").onclick = () => document.querySelector('[data-page="verify"]').click();
+
 function drawIntegrity(result) {
+  const warning = byId("integrity-warning");
+  warning.hidden = result.level === "ok";
+  warning.textContent = warning.hidden ? "" : "文件校验有异常 · 查看详情";
   verifyResult = result;
   for (const id of ["verify-headline", "notice-verify"]) {
     byId(id).textContent = result.text;
